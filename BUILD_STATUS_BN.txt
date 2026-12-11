@@ -1,0 +1,13 @@
+বাসা লাগবে ১.৬.১০ — ১.৬.৯ সোর্সের ওপর বিজ্ঞাপন/গোপনীয়তা আপডেট
+
+Android + Web/PWA + server source একই প্রজেক্টে রাখা হয়েছে। Android versionCode 35, versionName 1.6.10।
+Android AdMob: home adaptive banner এবং listing feed-এ ৫টি listing-এর পর সর্বোচ্চ ১টি native ad slot। Debug-এ Google test IDs; release-এ real AdMob App ID, banner ও native unit ID বাধ্যতামূলক।
+Android UMP consent update প্রতিবার app launch-এ চলে; consent অনুমতি না দিলে ad request হয় না। প্রয়োজন হলে Account-এ privacy options entry point আসে।
+
+এই ZIP-এ dedicated rewarded/interstitial video flow নেই; native ad creative-এ video asset আসতে পারে। Web/PWA-র monetization আলাদা publisher account ও consent setup না হওয়া পর্যন্ত চালু নয়।
+
+Posting, search, rented close এবং self-removal user-এর জন্য free। Global ISO country/currency ও E.164 phone foundation; apartment/room/house/roommate listings। Public feed-এ phone number নেই; rented/removed হলে listing contact number clear হয়, account phone অক্ষত থাকে।
+
+NID/দেশভিত্তিক সরকারি ID collection secure private upload, consent, restricted review ও retention/deletion safeguards ছাড়া fail-closed। Selfie video চাওয়া হয় না।
+
+সোর্স validation ও backend tests পুনরায় চালাতে হবে; Android APK/AAB এই runtime-এ Gradle/Android SDK না থাকায় compile করা হয়নি। GitHub Actions debug APK build, বাস্তব ডিভাইস QA, AdMob approval/real IDs, web ad setup, production API/Firebase secrets, release signing ও Play Store review বাকি।
