@@ -24,15 +24,13 @@ jobs:
         shell: bash
         run: |
           set -e
-
-          test -f settings.gradle.kts
-          test -f build.gradle.kts
+          test -f settings.gradle.kts || test -f settings.gradle
+          test -f build.gradle.kts || test -f build.gradle
           test -f app.zip
-
           mkdir -p "$RUNNER_TEMP/android-source"
           unzip -oq app.zip -d "$RUNNER_TEMP/android-source"
 
-          MANIFEST="$(find "$RUNNER_TEMP/android-source" -type f -path '*/src/main/AndroidManifest.xml' -print -quit)"
+          MANIFEST=$(find "$RUNNER_TEMP/android-source" -type f -path "*/src/main/AndroidManifest.xml" | head -n 1)
 
           if [ -z "$MANIFEST" ]; then
             echo "ERROR: AndroidManifest.xml not found"
@@ -40,12 +38,9 @@ jobs:
           fi
 
           MODULE_DIR="$(dirname "$(dirname "$(dirname "$MANIFEST")")")"
-
           mkdir -p app
-          cp -a "$MODULE_DIR/." app/
-
-          test -f app/build.gradle.kts -o -f app/build.gradle
-
+          cp "$MODULE_DIR/build.gradle.kts" app/build.gradle.kts 2>/dev/null || cp "$MODULE_DIR/build.gradle" app/build.gradle
+          cp -r "$MODULE_DIR/src" app/
           echo "Android app module prepared."
 
       - name: Set up Java 17
@@ -54,27 +49,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK
-        run: |
-          sdkmanager "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
+          gradle-version: 8.11.1
 
       - name: Build debug APK
-        run: |
-          gradle --no-daemon -p "$GITHUB_WORKSPACE" :app:assembleDebug
+        run: gradle --no-daemon -p "$GITHUB_WORKSPACE" app:assembleDebug
 
       - name: Verify APK
         run: |
+          set -e
           mkdir -p "$RUNNER_TEMP/bashalagbe-output"
           find app/build/outputs/apk/debug -maxdepth 1 -type f -name "*.apk" -exec cp {} "$RUNNER_TEMP/bashalagbe-output/" \;
-          test -n "$(find "$RUNNER_TEMP/bashalagbe-output" -name '*.apk' -print -quit)"
+          test -n "$(find "$RUNNER_TEMP/bashalagbe-output" -name "*.apk" -print -quit)"
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
