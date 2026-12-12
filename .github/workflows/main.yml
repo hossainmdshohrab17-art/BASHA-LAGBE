@@ -1,0 +1,82 @@
+name: BASHA LAGBE checks and Android build
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+permissions:
+  contents: read
+concurrency:
+  group: bashalagbe-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  backend-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm run check
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Android resources and Firebase package configuration
+        run: python3 scripts/validate_project.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install Android 16 SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Build debug APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Validate release configuration
+        if: github.event_name != 'pull_request'
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_AD_UNIT_ID: ${{ secrets.ADMOB_BANNER_AD_UNIT_ID }}
+          ADMOB_NATIVE_AD_UNIT_ID: ${{ secrets.ADMOB_NATIVE_AD_UNIT_ID }}
+        run: |
+          if [ -z "$API_BASE_URL" ] || ! [[ "$API_BASE_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._/-]*)?$ ]] || [[ "$API_BASE_URL" == *YOUR-API* ]]; then
+            echo 'Release bundle skipped: API_BASE_URL must be a real HTTPS URL without query parameters.'
+            exit 0
+          fi
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo 'Release bundle skipped: developer-owned Android signing secrets are not configured.'
+            exit 0
+          fi
+          if ! [[ "$ADMOB_APP_ID" =~ ^ca-app-pub-[0-9]{16}~[0-9]{10}$ ]] || ! [[ "$ADMOB_BANNER_AD_UNIT_ID" =~ ^ca-app-pub-[0-9]{16}/[0-9]{10}$ ]] || ! [[ "$ADMOB_NATIVE_AD_UNIT_ID" =~ ^ca-app-pub-[0-9]{16}/[0-9]{10}$ ]] || [[ "$ADMOB_APP_ID$ADMOB_BANNER_AD_UNIT_ID$ADMOB_NATIVE_AD_UNIT_ID" == *3940256099942544* ]]; then
+            echo 'Release bundle skipped: real AdMob App ID, banner unit ID, and native unit ID are required.'
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bashalagbe-upload.jks"
+          keytool -list -keystore "$RUNNER_TEMP/bashalagbe-upload.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/bashalagbe-upload.jks"
+          gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" :app:bundleRelease
+      - name: Require debug APK output
+        run: test -n "$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bashalagbe-android-builds
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
