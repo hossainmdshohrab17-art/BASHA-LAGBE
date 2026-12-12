@@ -11,10 +11,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: bashalagbe-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   android-build:
     runs-on: ubuntu-latest
@@ -24,30 +20,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Locate Android project
+      - name: Prepare Android project
         shell: bash
         run: |
+          set -e
+
+          test -f settings.gradle.kts
+          test -f build.gradle.kts
+          test -f app.zip
+
           mkdir -p "$RUNNER_TEMP/android-source"
+          unzip -oq app.zip -d "$RUNNER_TEMP/android-source"
 
-          if [ ! -f "app/build.gradle.kts" ] && [ -f "app.zip" ]; then
-            unzip -oq app.zip -d "$RUNNER_TEMP/android-source"
-          fi
+          MANIFEST="$(find "$RUNNER_TEMP/android-source" -type f -path '*/src/main/AndroidManifest.xml' -print -quit)"
 
-          APP_BUILD="$(find "$GITHUB_WORKSPACE" "$RUNNER_TEMP/android-source" \
-            -type f -path '*/app/build.gradle.kts' \
-            -not -path '*/.gradle/*' -print -quit)"
-
-          if [ -z "$APP_BUILD" ]; then
-            echo "ERROR: app/build.gradle.kts not found."
+          if [ -z "$MANIFEST" ]; then
+            echo "ERROR: AndroidManifest.xml not found"
             exit 1
           fi
 
-          PROJECT_DIR="$(dirname "$(dirname "$APP_BUILD")")"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          MODULE_DIR="$(dirname "$(dirname "$(dirname "$MANIFEST")")")"
 
-          echo "Android project found: $PROJECT_DIR"
-          test -f "$PROJECT_DIR/settings.gradle.kts" -o \
-               -f "$PROJECT_DIR/settings.gradle"
+          mkdir -p app
+          cp -a "$MODULE_DIR/." app/
+
+          test -f app/build.gradle.kts -o -f app/build.gradle
+
+          echo "Android app module prepared."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -58,9 +57,9 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK 36
+      - name: Install Android SDK
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -69,17 +68,13 @@ jobs:
 
       - name: Build debug APK
         run: |
-          gradle --no-daemon -p "$PROJECT_DIR" :app:assembleDebug
+          gradle --no-daemon -p "$GITHUB_WORKSPACE" :app:assembleDebug
 
       - name: Verify APK
         run: |
           mkdir -p "$RUNNER_TEMP/bashalagbe-output"
-          find "$PROJECT_DIR/app/build/outputs/apk/debug" \
-            -maxdepth 1 -type f -name "*.apk" \
-            -exec cp {} "$RUNNER_TEMP/bashalagbe-output/" \;
-
-          test -n "$(find "$RUNNER_TEMP/bashalagbe-output" \
-            -type f -name '*.apk' -print -quit)"
+          find app/build/outputs/apk/debug -maxdepth 1 -type f -name "*.apk" -exec cp {} "$RUNNER_TEMP/bashalagbe-output/" \;
+          test -n "$(find "$RUNNER_TEMP/bashalagbe-output" -name '*.apk' -print -quit)"
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
