@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "144436215125",
+    "project_id": "basha-lagbe-6c3ab",
+    "storage_bucket": "basha-lagbe-6c3ab.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:144436215125:android:fa0fdef3ebf0a5a690c3dc",
+        "android_client_info": {
+          "package_name": "com.bashalagbe.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6y2cL_M--9Vs1FGtC-ZmsK9b2WL6Nvuo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
