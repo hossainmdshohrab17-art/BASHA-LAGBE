@@ -1,0 +1,20 @@
+বাসা লাগবে ১.৪.২ — Super Admin Owner Access Update
+
+এই আপডেটে:
+- একই Android অ্যাপে গ্রাহক এবং মালিকের প্রবেশপথ রাখা হয়েছে।
+- Super Admin মালিকানা সার্ভারের SUPER_ADMIN_FIREBASE_UID দিয়ে নির্ধারিত; গ্রাহক নিজে admin হতে পারে না।
+- মালিকের প্রবেশপথে Android strong biometric prompt যুক্ত হয়েছে।
+- মালিকের dashboard-এ বিজ্ঞাপনের সংখ্যা, নথিভুক্ত লেনদেনের সারাংশ এবং admin notification দেখানোর API যুক্ত হয়েছে।
+- নতুন ফোনে Firebase Phone OTP দিয়ে একই account পুনরুদ্ধার করে সেই ফোনে biometric enrol করা যাবে।
+
+যাচাই:
+- Backend Node syntax checks: PASS
+- Backend automated tests: ২১/২১ PASS
+- Android compile: NOT RUN — এই পরিবেশে Android SDK/Gradle build setup নেই।
+
+চালুর আগে বাধা:
+- প্রকৃত মালিকের Firebase UID server environment-এর SUPER_ADMIN_FIREBASE_UID-তে বসাতে হবে।
+- Firebase Admin service account, database ও backend host live configure/deploy করতে হবে।
+- Biometric prompt হলো ডিভাইসের স্থানীয় UI gate; remote biometric proof-এর জন্য biometric-bound Android Keystore challenge/signature flow এখনো যোগ হয়নি।
+- এই build Play Store-এ প্রকাশিত নয়; signed AAB, Play Console review এবং live device testing বাকি।
+- bKash/Nagad merchant checkout, NID secure storage/review, AdMob integration-ও আলাদা করে সম্পন্ন করতে হবে।
