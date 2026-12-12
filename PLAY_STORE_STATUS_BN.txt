@@ -1,0 +1,10 @@
+বাসা লাগবে — Play Store প্রস্তুতির অবস্থা
+
+Source update: 1.5.3 / versionCode 18 (working source only).
+Backend checks: 26/26 PASS.
+Play Store listing description: draft added; not submitted.
+Android APK/AAB from this updated source: NOT BUILT in this environment.
+Live backend/payment/NID verification/notifications: NOT READY.
+Release signing key, production API URL, support/privacy URLs, Play Console declarations and submission: NOT DONE.
+
+Status: NOT READY for Play Store publication.
