@@ -1,0 +1,12 @@
+বাসা লাগবে 1.6.4 — সর্বশেষ কাজের অবস্থা
+
+- সব user listing action ফ্রি; মালিকের সম্ভাব্য আয় শুধু AdMob থেকে (এখনো সংযুক্ত নয়)।
+- Global ISO country/currency এবং E.164 phone support; Android listing search-এ country filter যোগ হয়েছে।
+- সব দেশের স্থানীয় সরকারি ID; বাংলাদেশে NID front/back; selfie video নয়। নিরাপদ verification workflow না হওয়া পর্যন্ত ID সংগ্রহ ও ad publishing বন্ধ।
+- Super Admin কেবল server-side owner UID-এর জন্য; Android Keystore + biometric prompt ব্যবহার করে। সাধারণ ব্যবহারকারীর fingerprint দরকার নেই।
+- Node tests 63/63 PASS; project validation, JS syntax ও ZIP integrity PASS।
+- CI release config bug fixed: validated API URL Gradle property হিসেবে pass হয়।
+
+এখনো বাকি: Android SDK/Gradle দিয়ে APK/AAB build, real phone QA, remote GitHub Actions, production API/DB/Firebase deployment, secure country-specific ID verification, owner UID production setup, AdMob, release signing এবং Play Store review।
+
+এটি source code package; APK বা live app নয়।

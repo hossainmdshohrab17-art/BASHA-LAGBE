@@ -1,0 +1,6 @@
+BASHA LAGBE 1.6.8 — Verification Status
+Firebase Android/Web project identifiers aligned to basha-lagbe-6c3ab.
+Automated/source validation pending in this revision; no claim of APK/AAB build or production readiness.
+
+
+১.৬.১০ সোর্স আপডেট: Android UMP consent gate ও feed native test ad যোগ হয়েছে। Structural validation PASS; backend tests ৭১/৭১ PASS। Android Gradle build এই runtime-এ চালানো যায়নি। বিস্তারিত ADMOB_1.6.10_WORK_AUDIT_BN.md।

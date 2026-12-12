@@ -1,0 +1,50 @@
+# Render Blueprint for the same-origin web/PWA + API deployment.
+# The repository root must remain the service root so ../web is included.
+databases:
+  - name: bashalagbe-db
+    databaseName: bashalagbe
+    user: bashalagbe
+    plan: basic-256mb
+
+services:
+  - type: web
+    name: bashalagbe-api
+    runtime: node
+    plan: starter
+    buildCommand: npm install --prefix server --omit=dev
+    startCommand: npm start --prefix server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Render terminates TLS and forwards one proxy hop; needed for per-client rate limits.
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bashalagbe-db
+          property: connectionString
+      - key: DATABASE_SSL
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FIREBASE_PROJECT_ID
+        value: "basha-lagbe-6c3ab"
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: SUPER_ADMIN_FIREBASE_UID
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      - key: ADMIN_TOTP_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        value: ""
+      - key: PAYMENT_PROVIDER
+        value: "disabled"
+      - key: IDENTITY_STORAGE_PROVIDER
+        value: "disabled"
