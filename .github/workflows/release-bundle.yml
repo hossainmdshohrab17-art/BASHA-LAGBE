@@ -65,9 +65,9 @@ jobs:
               raise SystemExit("App Gradle build file not found")
           content = build_file.read_text(encoding="utf-8")
           patterns = [
-              r'(\\bminSdk\\s*=\\s*)23\\b',
-              r'(\\bminSdkVersion\\s*(?:=\\s*)?)23\\b',
-              r'(\\bminSdkVersion\\s*\\(\\s*)23(\\s*\\))',
+              r'(\bminSdk\s*=\s*)23\b',
+              r'(\bminSdkVersion\s*(?:=\s*)?)23\b',
+              r'(\bminSdkVersion\s*\(\s*)23(\s*\))',
           ]
           updated = content
           count = 0
