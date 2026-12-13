@@ -41,6 +41,17 @@ jobs:
           mkdir -p app
           cp "$MODULE_DIR/build.gradle.kts" app/build.gradle.kts 2>/dev/null || cp "$MODULE_DIR/build.gradle" app/build.gradle
           cp -r "$MODULE_DIR/src" app/
+          test -f google-services.json
+          cp google-services.json app/google-services.json
+          python3 - <<'PY'
+          import json
+          with open("app/google-services.json", encoding="utf-8") as f:
+              data = json.load(f)
+          packages = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in data.get("client", [])]
+          if "com.bashalagbe.app" not in packages:
+              raise SystemExit("ERROR: google-services.json does not contain com.bashalagbe.app")
+          print("Firebase Android package verified.")
+          PY
           echo "Android app module prepared."
 
       - name: Set up Java 17
