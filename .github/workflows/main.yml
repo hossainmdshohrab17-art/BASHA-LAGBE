@@ -61,6 +61,23 @@ jobs:
           else:
               print(f"minSdk 24 already set in {gradle_file}.")
           PY
+          # Keep Java and Kotlin bytecode targets aligned (Kotlin is 17 in this project).
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = [Path("app/build.gradle.kts"), Path("app/build.gradle")]
+          gradle_file = next((p for p in candidates if p.is_file()), None)
+          if gradle_file is None:
+              raise SystemExit("ERROR: app module Gradle file not found")
+          source = gradle_file.read_text(encoding="utf-8")
+          updated = source.replace("JavaVersion.VERSION_1_8", "JavaVersion.VERSION_17")
+          updated = re.sub(r'(sourceCompatibility\\s*=\\s*JavaVersion\\.)VERSION_1_8', r'\\g<1>VERSION_17', updated)
+          updated = re.sub(r'(targetCompatibility\\s*=\\s*JavaVersion\\.)VERSION_1_8', r'\\g<1>VERSION_17', updated)
+          if updated == source and "VERSION_17" not in source:
+              raise SystemExit("ERROR: Could not safely align Java target to 17")
+          gradle_file.write_text(updated, encoding="utf-8")
+          print(f"Java/Kotlin JVM target aligned to 17 in {gradle_file}.")
+          PY
           test -f google-services.json
           cp google-services.json app/google-services.json
           python3 - <<'PY'
