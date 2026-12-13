@@ -26,14 +26,27 @@ jobs:
           set -e
           test -f settings.gradle.kts || test -f settings.gradle
           test -f build.gradle.kts || test -f build.gradle
-          test -f app.zip
+
+          # Select the uploaded Android source archive; prefer the latest uploaded name.
+          APP_ARCHIVE=""
+          for candidate in "app(2).zip" "app.zip" "app_fixed.zip"; do
+            if [ -f "$candidate" ]; then
+              APP_ARCHIVE="$candidate"
+              break
+            fi
+          done
+          if [ -z "$APP_ARCHIVE" ]; then
+            echo "ERROR: No Android source archive found (expected app(2).zip, app.zip, or app_fixed.zip)"
+            exit 1
+          fi
+          echo "Using Android source archive: $APP_ARCHIVE"
           mkdir -p "$RUNNER_TEMP/android-source"
-          unzip -oq app.zip -d "$RUNNER_TEMP/android-source"
+          unzip -oq "$APP_ARCHIVE" -d "$RUNNER_TEMP/android-source"
 
           MANIFEST=$(find "$RUNNER_TEMP/android-source" -type f -path "*/src/main/AndroidManifest.xml" | head -n 1)
 
           if [ -z "$MANIFEST" ]; then
-            echo "ERROR: AndroidManifest.xml not found"
+            echo "ERROR: AndroidManifest.xml not found in $APP_ARCHIVE"
             exit 1
           fi
 
