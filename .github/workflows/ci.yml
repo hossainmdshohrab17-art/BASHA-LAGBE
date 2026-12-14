@@ -46,6 +46,17 @@ jobs:
       - name: Build Android debug APK
         run: gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -p "$GITHUB_WORKSPACE" app:assembleDebug
 
+      - name: Fail if Android debug APK is missing
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "Android debug APK is missing."
+            exit 1
+          fi
+          test -s "$APK"
+
       - name: Verify and upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
