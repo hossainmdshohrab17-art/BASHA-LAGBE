@@ -35,6 +35,10 @@ jobs:
           unzip -oq server.zip -d .
           test -f server/src/server.js
           test -f server/src/app.js
+          # Source-guard tests inspect the Android source tree; unpack it before running backend tests.
+          test -s app_fixed.zip
+          unzip -oq app_fixed.zip -d .
+          test -s app/src/main/java/com/bashalagbe/app/MainActivity.kt
       - name: Run backend syntax checks and tests
         shell: bash
         run: |
@@ -78,10 +82,10 @@ jobs:
           if gradle_file is None:
               raise SystemExit("ERROR: app module Gradle file not found")
           source = gradle_file.read_text(encoding="utf-8")
-          updated, count = re.subn(r'(?m)(\\bminSdk\\s*=\\s*)23\\b', r'\\g<1>24', source)
+          updated, count = re.subn(r'(?m)(\bminSdk\s*=\s*)23\b', r'\g<1>24', source)
           if count == 0:
-              updated, count = re.subn(r'(?m)(\\bminSdkVersion\\s+)23\\b', r'\\g<1>24', source)
-          if count == 0 and not re.search(r'(?m)\\bminSdk(?:Version)?\\s*(?:=\\s*)?24\\b', source):
+              updated, count = re.subn(r'(?m)(\bminSdkVersion\s+)23\b', r'\\g<1>24', source)
+          if count == 0 and not re.search(r'(?m)\bminSdk(?:Version)?\s*(?:=\s*)?24\b', source):
               raise SystemExit("ERROR: Could not safely locate minSdk 23 declaration")
           if count:
               gradle_file.write_text(updated, encoding="utf-8")
