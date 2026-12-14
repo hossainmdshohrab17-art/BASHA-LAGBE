@@ -44,6 +44,18 @@ jobs:
           echo "===== Android project markers ====="
           find . -maxdepth 5 \( -name settings.gradle -o -name settings.gradle.kts -o -name build.gradle -o -name build.gradle.kts -o -name AndroidManifest.xml \) -print | sort | sed -n '1,180p'
 
+      - name: Inspect the three release guard expectations
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "===== scripts.zip workflow paths ====="
+          unzip -Z1 scripts.zip | grep -E '(^|/)(ci|main|release).*\\.ya?ml$|^\\.github/workflows/' || true
+          echo "===== source guard assertions ====="
+          sed -n '275,315p' server/test/source-guards.test.js
+          sed -n '570,610p' server/test/source-guards.test.js
+          echo "===== tracked workflow paths ====="
+          find .github/workflows -maxdepth 1 -type f -print | sort
+
       - name: Run backend syntax and built-in tests from repository root
         shell: bash
         run: |
