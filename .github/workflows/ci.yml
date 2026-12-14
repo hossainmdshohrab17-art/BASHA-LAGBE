@@ -1,4 +1,4 @@
-name: BASHA LAGBE Release AAB
+name: BASHA LAGBE CI and Release
 
 on:
   workflow_dispatch:
@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - "app_fixed.zip"
+      - "server.zip"
       - "google-services.json"
       - ".github/workflows/ci.yml"
 
@@ -15,6 +16,116 @@ permissions:
   contents: read
 
 jobs:
+  backend-checks:
+    name: Backend syntax and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Extract backend source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s server.zip
+          unzip -oq server.zip -d .
+          test -f server/src/server.js
+          test -f server/src/app.js
+      - name: Run backend syntax checks and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          find server -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          node --test server/test/*.test.js
+
+  android-debug:
+    name: Android debug APK build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Prepare Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s app_fixed.zip
+          test -s google-services.json
+          mkdir -p "$RUNNER_TEMP/android-source"
+          unzip -oq app_fixed.zip -d "$RUNNER_TEMP/android-source"
+          MANIFEST="$(find "$RUNNER_TEMP/android-source" -type f -path '*/src/main/AndroidManifest.xml' -print -quit)"
+          if [ -z "$MANIFEST" ]; then
+            echo "ERROR: AndroidManifest.xml not found in app_fixed.zip"
+            exit 1
+          fi
+          MODULE_DIR="$(dirname "$(dirname "$(dirname "$MANIFEST")")")"
+          mkdir -p app
+          if [ -f "$MODULE_DIR/build.gradle.kts" ]; then
+            cp "$MODULE_DIR/build.gradle.kts" app/build.gradle.kts
+          else
+            cp "$MODULE_DIR/build.gradle" app/build.gradle
+          fi
+          cp -R "$MODULE_DIR/src" app/
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = [Path("app/build.gradle.kts"), Path("app/build.gradle")]
+          gradle_file = next((p for p in candidates if p.is_file()), None)
+          if gradle_file is None:
+              raise SystemExit("ERROR: app module Gradle file not found")
+          source = gradle_file.read_text(encoding="utf-8")
+          updated, count = re.subn(r'(?m)(\\bminSdk\\s*=\\s*)23\\b', r'\\g<1>24', source)
+          if count == 0:
+              updated, count = re.subn(r'(?m)(\\bminSdkVersion\\s+)23\\b', r'\\g<1>24', source)
+          if count == 0 and not re.search(r'(?m)\\bminSdk(?:Version)?\\s*(?:=\\s*)?24\\b', source):
+              raise SystemExit("ERROR: Could not safely locate minSdk 23 declaration")
+          if count:
+              gradle_file.write_text(updated, encoding="utf-8")
+          PY
+          cp google-services.json app/google-services.json
+          python3 - <<'PY'
+          import json
+          with open("app/google-services.json", encoding="utf-8") as f:
+              data = json.load(f)
+          packages = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in data.get("client", [])]
+          if "com.bashalagbe.app" not in packages:
+              raise SystemExit("ERROR: Firebase package does not match com.bashalagbe.app")
+          print("Firebase Android package verified.")
+          PY
+          test -f app/src/main/AndroidManifest.xml
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - name: Build Android debug APK
+        run: gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -p "$GITHUB_WORKSPACE" app:assembleDebug
+      - name: Verify debug APK exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "CI must fail if debug APK is missing"
+            exit 1
+          fi
+          test -s "$APK"
+          echo "Debug APK verified: $APK"
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BASHA-LAGBE-CI-Debug-APK
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
   release-aab:
     runs-on: ubuntu-latest
     timeout-minutes: 40
