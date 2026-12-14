@@ -37,6 +37,9 @@ jobs:
           git ls-files -z | tar --null -T - -cf - | tar -xf - -C /tmp/audit/server
           unzip -oq server.zip -d /tmp/audit/server
           unzip -oq web.zip -d /tmp/audit/server
+          test -s scripts.zip
+          unzip -oq scripts.zip -d /tmp/audit/server
+          if [ -f /tmp/audit/server/.github/workflows/main.yml ] && [ ! -f /tmp/audit/server/.github/workflows/ci.yml ]; then cp /tmp/audit/server/.github/workflows/main.yml /tmp/audit/server/.github/workflows/ci.yml; fi
           echo "===== APP FIXED ZIP FILE INVENTORY ====="
           unzip -Z1 app_fixed.zip | sed -n "1,160p"
           unzip -oq app_fixed.zip -d /tmp/audit/server
