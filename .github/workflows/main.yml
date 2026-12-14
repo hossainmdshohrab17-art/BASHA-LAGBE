@@ -12,6 +12,32 @@ permissions:
   contents: read
 
 jobs:
+  backend-checks:
+    name: Backend syntax and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Extract backend source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s server.zip
+          unzip -oq server.zip -d .
+          test -f server/src/server.js
+          test -f server/src/app.js
+      - name: Run backend syntax checks and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          find server -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          node --test server/test/*.test.js
+
   android-build:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -102,11 +128,18 @@ jobs:
         run: gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -p "$GITHUB_WORKSPACE" app:assembleDebug
 
       - name: Verify APK
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/bashalagbe-output"
-          find app/build/outputs/apk/debug -maxdepth 1 -type f -name "*.apk" -exec cp {} "$RUNNER_TEMP/bashalagbe-output/" \;
-          test -n "$(find "$RUNNER_TEMP/bashalagbe-output" -name "*.apk" -print -quit)"
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name "*.apk" -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "CI must fail if debug APK is missing"
+            exit 1
+          fi
+          test -s "$APK"
+          cp "$APK" "$RUNNER_TEMP/bashalagbe-output/"
+          test -s "$RUNNER_TEMP/bashalagbe-output/$(basename "$APK")"
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
