@@ -1,0 +1,61 @@
+name: Read-only Source ZIP Audit
+
+on:
+  push:
+    branches:
+      - audit/source-inspection-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check archive integrity and inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s server.zip
+          test -s web.zip
+          unzip -t server.zip
+          unzip -t web.zip
+          echo "===== SERVER ZIP FILE INVENTORY ====="
+          unzip -Z1 server.zip | sed -n '1,160p'
+          echo "===== WEB ZIP FILE INVENTORY ====="
+          unzip -Z1 web.zip | sed -n '1,160p'
+      - name: Extract to temporary audit directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/audit/server /tmp/audit/web
+          unzip -oq server.zip -d /tmp/audit/server
+          unzip -oq web.zip -d /tmp/audit/web
+          echo "===== SERVER PACKAGE FILES ====="
+          find /tmp/audit/server -name package.json -type f -print
+          while IFS= read -r f; do
+            echo "----- $f -----"
+            node -e 'const p=require(process.argv[1]); console.log(JSON.stringify({name:p.name,scripts:p.scripts,dependencies:Object.keys(p.dependencies||{}),devDependencies:Object.keys(p.devDependencies||{})},null,2))' "$f"
+          done < <(find /tmp/audit/server -name package.json -type f)
+          echo "===== WEB ENTRY FILES ====="
+          find /tmp/audit/web -maxdepth 4 -type f | sort | sed -n '1,180p'
+          echo "===== SERVER ROUTING / STATIC HOSTING REFERENCES ====="
+          grep -RInE 'express\.static|sendFile|createServer|app\.use|router\.|health|/api' /tmp/audit/server --include='*.js' --exclude='*.min.js' | head -180 || true
+          echo "===== WEB API CONFIG REFERENCES (NO SECRETS) ====="
+          grep -RInE 'API_BASE_URL|API_URL|apiBase|fetch\(' /tmp/audit/web --include='*.js' --include='*.html' | head -140 || true
+      - name: Run backend built-in tests if present
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d /tmp/audit/server/server/test ]; then
+            cd /tmp/audit/server/server
+            node --test test/*.test.js
+          elif [ -d /tmp/audit/server/test ]; then
+            cd /tmp/audit/server
+            node --test test/*.test.js
+          else
+            echo "No test directory found inside server.zip"
+          fi
