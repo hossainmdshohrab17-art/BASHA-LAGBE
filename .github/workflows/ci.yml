@@ -82,13 +82,19 @@ jobs:
           if gradle_file is None:
               raise SystemExit("ERROR: app module Gradle file not found")
           source = gradle_file.read_text(encoding="utf-8")
-          updated, count = re.subn(r'(?m)(\bminSdk\s*=\s*)23\b', r'\g<1>24', source)
-          if count == 0:
-              updated, count = re.subn(r'(?m)(\bminSdkVersion\s+)23\b', r'\\g<1>24', source)
-          if count == 0 and not re.search(r'(?m)\bminSdk(?:Version)?\s*(?:=\s*)?24\b', source):
-              raise SystemExit("ERROR: Could not safely locate minSdk 23 declaration")
-          if count:
+          import re
+          match = re.search(r"(?m)\bminSdk\s*=\s*(\d+)\b", source)
+          if not match:
+              match = re.search(r"(?m)\bminSdkVersion\s+(\d+)\b", source)
+          if not match:
+              raise SystemExit("ERROR: Could not find explicit minSdk declaration")
+          current = int(match.group(1))
+          if current < 24:
+              updated = source[:match.start(1)] + "24" + source[match.end(1):]
               gradle_file.write_text(updated, encoding="utf-8")
+              print(f"Updated minSdk {current} -> 24 in {gradle_file}.")
+          else:
+              print(f"minSdk {current} is already API 24 or newer.")
           PY
           cp google-services.json app/google-services.json
           python3 - <<'PY'
