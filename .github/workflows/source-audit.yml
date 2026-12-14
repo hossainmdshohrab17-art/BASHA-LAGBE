@@ -21,10 +21,10 @@ jobs:
           set -euo pipefail
           test -s server.zip
           test -s web.zip
-          test -s "app(2).zip"
+          test -s app_fixed.zip
           unzip -t server.zip
           unzip -t web.zip
-          unzip -t "app(2).zip"
+          unzip -t app_fixed.zip
           echo "===== SERVER ZIP FILE INVENTORY ====="
           unzip -Z1 server.zip | sed -n '1,160p'
           echo "===== WEB ZIP FILE INVENTORY ====="
