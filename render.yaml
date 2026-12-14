@@ -11,7 +11,7 @@ services:
     name: bashalagbe-api
     runtime: node
     plan: starter
-    buildCommand: 'if [ ! -f server/package.json ]; then test -f server.zip && unzip -oq server.zip -d .; fi && test -f server/package.json && npm install --prefix server --omit=dev'
+    buildCommand: 'if [ ! -f server/package.json ]; then test -f server.zip && unzip -oq server.zip -d .; fi && if [ ! -f web/index.html ]; then test -f web.zip && unzip -oq web.zip -d .; fi && test -f server/package.json && test -f web/index.html && npm install --prefix server --omit=dev'
     startCommand: npm start --prefix server
     healthCheckPath: /health
     envVars:
