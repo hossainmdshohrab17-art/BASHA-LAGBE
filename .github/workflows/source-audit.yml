@@ -34,16 +34,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/audit/server
+          git ls-files -z | tar --null -T - -cf - | tar -xf - -C /tmp/audit/server
           unzip -oq server.zip -d /tmp/audit/server
           unzip -oq web.zip -d /tmp/audit/server
-          mkdir -p /tmp/audit/android-source
-          unzip -oq "app(2).zip" -d /tmp/audit/android-source
-          MANIFEST=$(find /tmp/audit/android-source -type f -path "*/src/main/AndroidManifest.xml" | head -n 1)
-          test -n "$MANIFEST"
-          MODULE_DIR="$(dirname "$(dirname "$(dirname "$MANIFEST")")")"
-          mkdir -p /tmp/audit/server/app
-          if [ -f "$MODULE_DIR/build.gradle.kts" ]; then cp "$MODULE_DIR/build.gradle.kts" /tmp/audit/server/app/; else cp "$MODULE_DIR/build.gradle" /tmp/audit/server/app/; fi
-          cp -r "$MODULE_DIR/src" /tmp/audit/server/app/
+          echo "===== APP FIXED ZIP FILE INVENTORY ====="
+          unzip -Z1 app_fixed.zip | sed -n "1,160p"
+          unzip -oq app_fixed.zip -d /tmp/audit/server
           echo "===== SERVER PACKAGE FILES ====="
           find /tmp/audit/server -name package.json -type f -print
           while IFS= read -r f; do
