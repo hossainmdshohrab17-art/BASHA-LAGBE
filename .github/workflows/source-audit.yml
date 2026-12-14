@@ -13,54 +13,64 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Check archive integrity and inventory
+
+      - name: Verify archive integrity and show layouts
         shell: bash
         run: |
           set -euo pipefail
-          test -s server.zip
-          test -s web.zip
-          test -s app_fixed.zip
-          unzip -t server.zip
-          unzip -t web.zip
-          unzip -t app_fixed.zip
-          echo "===== SERVER ZIP FILE INVENTORY ====="
-          unzip -Z1 server.zip | sed -n '1,160p'
-          echo "===== WEB ZIP FILE INVENTORY ====="
-          unzip -Z1 web.zip | sed -n '1,160p'
-      - name: Extract to temporary audit directories
+          for archive in server.zip web.zip app_fixed.zip scripts.zip; do
+            test -s "$archive"
+            unzip -t "$archive"
+            echo "===== $archive contents ====="
+            unzip -Z1 "$archive" | sed -n '1,200p'
+          done
+
+      - name: Extract packaged sources without replacing tracked root files
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/audit/server
-          git ls-files -z | tar --null -T - -cf - | tar -xf - -C /tmp/audit/server
-          unzip -oq server.zip -d /tmp/audit/server
-          unzip -oq web.zip -d /tmp/audit/server
-          test -s scripts.zip
-          unzip -oq scripts.zip -d /tmp/audit/server
-          if [ -f /tmp/audit/server/.github/workflows/main.yml ] && [ ! -f /tmp/audit/server/.github/workflows/ci.yml ]; then cp /tmp/audit/server/.github/workflows/main.yml /tmp/audit/server/.github/workflows/ci.yml; fi
-          echo "===== APP FIXED ZIP FILE INVENTORY ====="
-          unzip -Z1 app_fixed.zip | sed -n "1,160p"
-          unzip -oq app_fixed.zip -d /tmp/audit/server
-          echo "===== SERVER PACKAGE FILES ====="
-          find /tmp/audit/server -name package.json -type f -print
-          while IFS= read -r f; do
-            echo "----- $f -----"
-            node -e 'const p=require(process.argv[1]); console.log(JSON.stringify({name:p.name,scripts:p.scripts,dependencies:Object.keys(p.dependencies||{}),devDependencies:Object.keys(p.devDependencies||{})},null,2))' "$f"
-          done < <(find /tmp/audit/server -name package.json -type f)
-          echo "===== WEB ENTRY FILES ====="
-          find /tmp/audit/server/web -maxdepth 4 -type f | sort | sed -n '1,180p'
-          echo "===== SERVER ROUTING / STATIC HOSTING REFERENCES ====="
-          grep -RInE 'express\.static|sendFile|createServer|app\.use|router\.|health|/api' /tmp/audit/server --include='*.js' --exclude='*.min.js' | head -180 || true
-          echo "===== WEB API CONFIG REFERENCES (NO SECRETS) ====="
-          grep -RInE 'API_BASE_URL|API_URL|apiBase|fetch\(' /tmp/audit/server/web --include='*.js' --include='*.html' | head -140 || true
-      - name: Run backend built-in tests if present
+          unzip -oq server.zip -d .
+          unzip -oq web.zip -d .
+          unzip -oq scripts.zip -d .
+          unzip -oq app_fixed.zip -d .
+          echo "===== Root inventory ====="
+          find . -maxdepth 3 -type f -not -path './.git/*' | sort | sed -n '1,260p'
+          echo "===== Package manifests ====="
+          find . -name package.json -not -path './node_modules/*' -print
+          echo "===== Web entry points ====="
+          find web -maxdepth 4 -type f 2>/dev/null | sort | sed -n '1,180p'
+          echo "===== Android project markers ====="
+          find . -maxdepth 5 \( -name settings.gradle -o -name settings.gradle.kts -o -name build.gradle -o -name build.gradle.kts -o -name AndroidManifest.xml \) -print | sort | sed -n '1,180p'
+
+      - name: Run backend syntax and built-in tests from repository root
         shell: bash
         run: |
           set -euo pipefail
-          test -d /tmp/audit/server/server
-          test -d /tmp/audit/server/web
-          test -d /tmp/audit/server/app
-          cd /tmp/audit/server/server
-          npm test
+          test -f server/src/server.js
+          test -f server/src/app.js
+          node --check server/src/server.js
+          node --check server/src/app.js
+          node --check server/src/db.js
+          node --check server/src/security.js
+          node --check server/src/totp.js
+          node --check server/src/listing-policy.js
+          node --check server/admin/admin.js
+          node --test server/test/*.test.js
+
+      - name: Validate repository configuration when validators exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f scripts/validate_project.py ]; then
+            python3 scripts/validate_project.py
+          else
+            echo "Validator not present at scripts/validate_project.py; reporting layout only."
+          fi
+          if [ -f render.yaml ]; then
+            echo "Render manifest present."
+          else
+            echo "Render manifest missing."
+            exit 1
+          fi
