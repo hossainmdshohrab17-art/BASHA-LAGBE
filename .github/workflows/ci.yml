@@ -2,6 +2,8 @@ name: BASHA LAGBE Release AAB
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -30,6 +32,26 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
+
+      - name: Run backend checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s server.zip
+          unzip -oq server.zip -d .
+          test -f server/package.json
+          find server -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          node --test server/test/*.test.js
+
+      - name: Build Android debug APK
+        run: gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -p "$GITHUB_WORKSPACE" app:assembleDebug
+
+      - name: Verify and upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BASHA-LAGBE-CI-Debug-APK
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
 
       - name: Prepare Android source
         shell: bash
