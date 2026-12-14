@@ -89,16 +89,13 @@ jobs:
           if not p.is_file():
               raise SystemExit("ERROR: MainActivity.kt not found after extraction")
           s = p.read_text(encoding="utf-8")
-          s2 = re.sub(r"(?m)^import androidx\\.activity\\.ComponentActivity\\s*$",
-                      "import androidx.fragment.app.FragmentActivity", s)
-          s2, n = re.subn(r"(class\\s+MainActivity\\s*:\\s*)ComponentActivity\\b",
-                          r"\\1FragmentActivity", s2, count=1)
+          s = s.replace("import androidx.activity.ComponentActivity", "import androidx.fragment.app.FragmentActivity")
+          s, n = re.subn(r"(class\s+MainActivity\s*:\s*)ComponentActivity\b", r"\1FragmentActivity", s, count=1)
           if n != 1:
               raise SystemExit("ERROR: MainActivity ComponentActivity declaration not found; refusing unsafe patch")
-          if "import androidx.fragment.app.FragmentActivity" not in s2:
-              s2 = re.sub(r"(?m)^package [^\\n]+\\n",
-                          lambda m: m.group(0) + "\\nimport androidx.fragment.app.FragmentActivity\\n", s2, count=1)
-          p.write_text(s2, encoding="utf-8")
+          if "import androidx.fragment.app.FragmentActivity" not in s:
+              s = re.sub(r"(?m)^(package [^\n]+)$", r"\1\n\nimport androidx.fragment.app.FragmentActivity", s, count=1)
+          p.write_text(s, encoding="utf-8")
           print("MainActivity now extends FragmentActivity for AndroidX BiometricPrompt.")
           PY
           python3 - <<'PY'
