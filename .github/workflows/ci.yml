@@ -127,55 +127,21 @@ jobs:
           if-no-files-found: error
 
   release-aab:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
-
-      - name: Run backend checks
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s server.zip
-          unzip -oq server.zip -d .
-          test -f server/package.json
-          find server -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
-          node --test server/test/*.test.js
-
-      - name: Build Android debug APK
-        run: gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -p "$GITHUB_WORKSPACE" app:assembleDebug
-
-      - name: Fail if Android debug APK is missing
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          if [ -z "$APK" ]; then
-            echo "Android debug APK is missing."
-            exit 1
-          fi
-          test -s "$APK"
-          test -f app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Verify and upload Android debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: BASHA-LAGBE-CI-Debug-APK
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
       - name: Prepare Android source
         shell: bash
         run: |
@@ -189,14 +155,13 @@ jobs:
           MODULE_DIR="$(dirname "$(dirname "$(dirname "$MANIFEST")")")"
           mkdir -p app
           if [ -f "$MODULE_DIR/build.gradle.kts" ]; then
-            cp "$MODULE_DIR/build.gradle.kts" app/
+            cp "$MODULE_DIR/build.gradle.kts" app/build.gradle.kts
           else
-            cp "$MODULE_DIR/build.gradle" app/
+            cp "$MODULE_DIR/build.gradle" app/build.gradle
           fi
           cp -R "$MODULE_DIR/src" app/
           cp google-services.json app/google-services.json
           test -f app/src/main/AndroidManifest.xml
-
       - name: Validate production API and signing configuration
         shell: bash
         env:
@@ -222,7 +187,6 @@ jobs:
           test -s "$RUNNER_TEMP/signing/release.jks"
           keytool -list -keystore "$RUNNER_TEMP/signing/release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
           echo "Production HTTPS API and signing keystore verified."
-
       - name: Build signed release AAB when real AdMob units are configured
         shell: bash
         env:
@@ -241,7 +205,6 @@ jobs:
             exit 1
           fi
           gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" :app:bundleRelease
-
       - name: Upload signed AAB
         uses: actions/upload-artifact@v4
         with:
