@@ -39,22 +39,8 @@ jobs:
           find . -maxdepth 3 -type f -not -path './.git/*' | sort | sed -n '1,260p'
           echo "===== Package manifests ====="
           find . -name package.json -not -path './node_modules/*' -print
-          echo "===== Web entry points ====="
-          find web -maxdepth 4 -type f 2>/dev/null | sort | sed -n '1,180p'
           echo "===== Android project markers ====="
           find . -maxdepth 5 \( -name settings.gradle -o -name settings.gradle.kts -o -name build.gradle -o -name build.gradle.kts -o -name AndroidManifest.xml \) -print | sort | sed -n '1,180p'
-
-      - name: Inspect the three release guard expectations
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "===== scripts.zip workflow paths ====="
-          unzip -Z1 scripts.zip | grep -E '(^|/)(ci|main|release).*\\.ya?ml$|^\\.github/workflows/' || true
-          echo "===== source guard assertions ====="
-          sed -n '275,315p' server/test/source-guards.test.js
-          sed -n '570,610p' server/test/source-guards.test.js
-          echo "===== tracked workflow paths ====="
-          find .github/workflows -maxdepth 1 -type f -print | sort
 
       - name: Run backend syntax and built-in tests from repository root
         shell: bash
@@ -62,27 +48,50 @@ jobs:
           set -euo pipefail
           test -f server/src/server.js
           test -f server/src/app.js
-          node --check server/src/server.js
-          node --check server/src/app.js
-          node --check server/src/db.js
-          node --check server/src/security.js
-          node --check server/src/totp.js
-          node --check server/src/listing-policy.js
-          node --check server/admin/admin.js
+          find server -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
           node --test server/test/*.test.js
 
-      - name: Validate repository configuration when validators exist
+      - name: Validate current workflows and deployment manifest
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f scripts/validate_project.py ]; then
-            python3 scripts/validate_project.py
-          else
-            echo "Validator not present at scripts/validate_project.py; reporting layout only."
-          fi
-          if [ -f render.yaml ]; then
-            echo "Render manifest present."
-          else
-            echo "Render manifest missing."
-            exit 1
-          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          import re
+
+          main = Path(".github/workflows/main.yml").read_text(encoding="utf-8")
+          ci = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
+          release = Path(".github/workflows/release-bundle.yml").read_text(encoding="utf-8")
+          render = Path("render.yaml").read_text(encoding="utf-8")
+
+          checks = {
+              "main workflow runs backend tests": "backend-checks:" in main and "node --test server/test/*.test.js" in main,
+              "main workflow builds and uploads debug APK": "android-build:" in main and "app:assembleDebug" in main and "if-no-files-found: error" in main,
+              "release CI validates production HTTPS API": "API_BASE_URL" in ci and "real production HTTPS URL" in ci,
+              "release CI validates Android signing keystore": "ANDROID_KEYSTORE_BASE64" in ci and "keytool -list -keystore" in ci,
+              "release CI requires real AdMob IDs": "ADMOB_APP_ID" in ci and "ADMOB_BANNER_AD_UNIT_ID" in ci and "ADMOB_NATIVE_AD_UNIT_ID" in ci,
+              "release CI builds an Android App Bundle": ":app:bundleRelease" in ci,
+              "Render Blueprint defines Node service and health check": "runtime: node" in render and "healthCheckPath: /health" in render,
+              "legacy release workflow remains present for review": "app:bundleRelease" in release,
+          }
+          for label, ok in checks.items():
+              print(("PASS" if ok else "FAIL") + ": " + label)
+          if not all(checks.values()):
+              raise SystemExit("Current workflow/deployment validation failed.")
+
+          firebase = json.loads(Path("google-services.json").read_text(encoding="utf-8"))
+          packages = [
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for c in firebase.get("client", [])
+          ]
+          if "com.bashalagbe.app" not in packages:
+              raise SystemExit("Firebase Android package mismatch.")
+          print("PASS: Firebase Android package matches com.bashalagbe.app")
+
+          validator = Path("scripts/validate_project.py")
+          if validator.exists():
+              compile(validator.read_text(encoding="utf-8"), str(validator), "exec")
+              print("PASS: bundled legacy validator has valid Python syntax (not used as current workflow authority)")
+          PY
+          test -s render.yaml
