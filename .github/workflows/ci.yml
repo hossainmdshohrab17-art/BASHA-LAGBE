@@ -204,7 +204,7 @@ jobs:
           s = p.read_text(encoding="utf-8")
           s2 = re.sub(r"(?m)^import androidx\\.activity\\.ComponentActivity\\s*$",
                       "import androidx.fragment.app.FragmentActivity", s)
-          s2, n = re.subn(r"(class\\s+MainActivity\\s*:\\s*)ComponentActivity\\b",
+          s2, n = re.subn(r"(class\\s+MainActivity\\s*(?:\\([^)]*\\))?\\s*:\\s*)ComponentActivity\\b",
                           r"\\1FragmentActivity", s2, count=1)
           if n != 1:
               raise SystemExit("ERROR: MainActivity ComponentActivity declaration not found; refusing unsafe patch")
