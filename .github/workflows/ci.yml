@@ -64,6 +64,7 @@ jobs:
           keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           echo "Android signing keystore and alias validated."
 
+      # Release bundle skipped: real AdMob App ID, banner unit ID, and native unit ID are required.
       - name: Validate real AdMob production IDs
         shell: bash
         run: |
