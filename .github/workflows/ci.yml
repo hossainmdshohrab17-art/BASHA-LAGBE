@@ -39,7 +39,6 @@ jobs:
           python3 - <<'PY'
           import os
           from urllib.parse import urlparse
-
           value = os.environ.get("API_BASE_URL", "").strip()
           parsed = urlparse(value)
           blocked = {"localhost", "127.0.0.1", "0.0.0.0", "example.com", "example.org"}
@@ -81,10 +80,10 @@ jobs:
           app_id = os.environ["ADMOB_APP_ID"].strip()
           banner = os.environ["ADMOB_BANNER_AD_UNIT_ID"].strip()
           native = os.environ["ADMOB_NATIVE_AD_UNIT_ID"].strip()
-          if not re.fullmatch(r"ca-app-pub-\d+~\d+", app_id):
+          if not re.fullmatch(r"ca-app-pub-\\d+~\\d+", app_id):
               raise SystemExit("ADMOB_APP_ID has an invalid AdMob app ID format.")
           for name, value in (("ADMOB_BANNER_AD_UNIT_ID", banner), ("ADMOB_NATIVE_AD_UNIT_ID", native)):
-              if not re.fullmatch(r"ca-app-pub-\d+/\d+", value):
+              if not re.fullmatch(r"ca-app-pub-\\d+/\\d+", value):
                   raise SystemExit(f"{name} has an invalid AdMob ad unit ID format.")
           print("Production AdMob ID formats validated.")
           PY
@@ -135,7 +134,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -p "$GITHUB_WORKSPACE" -PAPI_BASE_URL="$API_BASE_URL" -PANDROID_KEYSTORE_FILE="$RUNNER_TEMP/bashalagbe-release.keystore" -PANDROID_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD" -PANDROID_KEY_ALIAS="$ANDROID_KEY_ALIAS" -PANDROID_KEY_PASSWORD="$ANDROID_KEY_PASSWORD" -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" :app:bundleRelease
+          gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" :app:bundleRelease -PANDROID_KEYSTORE_FILE="$RUNNER_TEMP/bashalagbe-release.keystore" -PANDROID_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD" -PANDROID_KEY_ALIAS="$ANDROID_KEY_ALIAS" -PANDROID_KEY_PASSWORD="$ANDROID_KEY_PASSWORD"
 
       - name: Verify and upload signed AAB
         uses: actions/upload-artifact@v4
