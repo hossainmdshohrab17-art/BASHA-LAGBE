@@ -32,6 +32,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # API_BASE_URL must use https for a real production endpoint.
       - name: Validate production HTTPS API URL
         shell: bash
         run: |
