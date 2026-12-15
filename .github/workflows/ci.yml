@@ -1,0 +1,144 @@
+name: BASHA LAGBE Production Release Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ci.yml"
+      - "app(2).zip"
+      - "app.zip"
+      - "app_fixed.zip"
+      - "google-services.json"
+
+permissions:
+  contents: read
+
+jobs:
+  release-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      API_BASE_URL: ${{ secrets.API_BASE_URL }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+      ADMOB_BANNER_AD_UNIT_ID: ${{ secrets.ADMOB_BANNER_AD_UNIT_ID }}
+      ADMOB_NATIVE_AD_UNIT_ID: ${{ secrets.ADMOB_NATIVE_AD_UNIT_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate production HTTPS API URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+
+          value = os.environ.get("API_BASE_URL", "").strip()
+          parsed = urlparse(value)
+          blocked = {"localhost", "127.0.0.1", "0.0.0.0", "example.com", "example.org"}
+          if parsed.scheme != "https" or not parsed.hostname or parsed.hostname.lower() in blocked:
+              raise SystemExit("Release blocked: API_BASE_URL must be a real production HTTPS URL.")
+          if parsed.username or parsed.password or parsed.query or parsed.fragment:
+              raise SystemExit("Release blocked: API_BASE_URL must be a clean HTTPS base URL without credentials, query, or fragment.")
+          print("Production HTTPS API URL format validated.")
+          PY
+
+      - name: Validate Android signing keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "ANDROID_KEYSTORE_BASE64 secret is required"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "ANDROID_KEYSTORE_PASSWORD secret is required"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "ANDROID_KEY_ALIAS secret is required"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "ANDROID_KEY_PASSWORD secret is required"; exit 1; }
+          KEYSTORE_PATH="$RUNNER_TEMP/bashalagbe-release.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "Android signing keystore and alias validated."
+
+      - name: Validate real AdMob production IDs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          required = ("ADMOB_APP_ID", "ADMOB_BANNER_AD_UNIT_ID", "ADMOB_NATIVE_AD_UNIT_ID")
+          for name in required:
+              value = os.environ.get(name, "").strip()
+              if not value:
+                  raise SystemExit(f"Release blocked: {name} secret is required.")
+              if "test" in value.lower() or "placeholder" in value.lower() or "your_" in value.lower():
+                  raise SystemExit(f"Release blocked: {name} must be a real production AdMob ID.")
+          app_id = os.environ["ADMOB_APP_ID"].strip()
+          banner = os.environ["ADMOB_BANNER_AD_UNIT_ID"].strip()
+          native = os.environ["ADMOB_NATIVE_AD_UNIT_ID"].strip()
+          if not re.fullmatch(r"ca-app-pub-\d+~\d+", app_id):
+              raise SystemExit("ADMOB_APP_ID has an invalid AdMob app ID format.")
+          for name, value in (("ADMOB_BANNER_AD_UNIT_ID", banner), ("ADMOB_NATIVE_AD_UNIT_ID", native)):
+              if not re.fullmatch(r"ca-app-pub-\d+/\d+", value):
+                  raise SystemExit(f"{name} has an invalid AdMob ad unit ID format.")
+          print("Production AdMob ID formats validated.")
+          PY
+
+      - name: Prepare Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f settings.gradle.kts || test -f settings.gradle
+          test -f build.gradle.kts || test -f build.gradle
+          APP_ARCHIVE=""
+          for candidate in "app(2).zip" "app.zip" "app_fixed.zip"; do
+            if [ -f "$candidate" ]; then APP_ARCHIVE="$candidate"; break; fi
+          done
+          test -n "$APP_ARCHIVE" || { echo "Android source archive not found"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/android-source"
+          unzip -oq "$APP_ARCHIVE" -d "$RUNNER_TEMP/android-source"
+          MANIFEST="$(find "$RUNNER_TEMP/android-source" -type f -path "*/src/main/AndroidManifest.xml" | head -n 1)"
+          test -n "$MANIFEST" || { echo "AndroidManifest.xml not found"; exit 1; }
+          MODULE_DIR="$(dirname "$(dirname "$(dirname "$MANIFEST")")")"
+          mkdir -p app
+          if [ -f "$MODULE_DIR/build.gradle.kts" ]; then cp "$MODULE_DIR/build.gradle.kts" app/; else cp "$MODULE_DIR/build.gradle" app/; fi
+          cp -r "$MODULE_DIR/src" app/
+          test -f google-services.json
+          cp google-services.json app/google-services.json
+          python3 - <<'PY'
+          import json
+          with open("app/google-services.json", encoding="utf-8") as f:
+              data = json.load(f)
+          packages = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in data.get("client", [])]
+          if "com.bashalagbe.app" not in packages:
+              raise SystemExit("Firebase Android package mismatch.")
+          print("Firebase Android package verified.")
+          PY
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Build signed Android App Bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -p "$GITHUB_WORKSPACE" -PAPI_BASE_URL="$API_BASE_URL" -PANDROID_KEYSTORE_FILE="$RUNNER_TEMP/bashalagbe-release.keystore" -PANDROID_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD" -PANDROID_KEY_ALIAS="$ANDROID_KEY_ALIAS" -PANDROID_KEY_PASSWORD="$ANDROID_KEY_PASSWORD" -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" :app:bundleRelease
+
+      - name: Verify and upload signed AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: BASHA-LAGBE-Signed-Release-AAB
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
