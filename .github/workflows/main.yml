@@ -79,6 +79,36 @@ jobs:
           test -f scripts.zip || { echo "ERROR: scripts.zip missing"; exit 1; }
           unzip -tq scripts.zip
           unzip -oq scripts.zip -d "$RUNNER_TEMP/server-source"
+          # Enforce the one owner-confirmed Firebase project across active source/config files.
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("$RUNNER_TEMP/server-source")
+          expected_id = "basha-lagbe-6c3ab"
+          expected_number = "144436215125"
+          expected_package = "com.bashalagbe.app"
+          root_config = json.loads(Path("google-services.json").read_text(encoding="utf-8"))
+          info = root_config.get("project_info", {})
+          if info.get("project_id") != expected_id or str(info.get("project_number")) != expected_number:
+              raise SystemExit("ERROR: root Firebase config is not the owner-confirmed project")
+          clients = root_config.get("client", [])
+          if not any(c.get("client_info", {}).get("android_client_info", {}).get("package_name") == expected_package for c in clients):
+              raise SystemExit("ERROR: Firebase Android package mismatch")
+          render = Path("render.yaml").read_text(encoding="utf-8")
+          if f'value: "{expected_id}"' not in render:
+              raise SystemExit("ERROR: Render Firebase project ID mismatch")
+          stale = []
+          for p in root.rglob("*"):
+              if p.is_file() and p.suffix.lower() in {".json", ".js", ".ts", ".yml", ".yaml", ".env", ".example", ".properties", ".xml", ".md", ".txt"}:
+                  try:
+                      if "basha-4a10b" in p.read_text(encoding="utf-8", errors="ignore"):
+                          stale.append(str(p))
+                  except OSError:
+                      pass
+          if stale:
+              raise SystemExit("ERROR: legacy Firebase project reference found: " + ", ".join(stale))
+          print("Firebase verified: basha-lagbe-6c3ab / 144436215125 / com.bashalagbe.app; no legacy project ID in extracted source.")
+          PY
           mkdir -p "$RUNNER_TEMP/server-source/.github/workflows"
           cp .github/workflows/release-bundle.yml "$RUNNER_TEMP/server-source/.github/workflows/ci.yml"
           PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
