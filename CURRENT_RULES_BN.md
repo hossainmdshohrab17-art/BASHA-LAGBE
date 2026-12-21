@@ -8,7 +8,8 @@
 - বিজ্ঞাপন rented/removed হলে listing contact phone field খালি হবে; account-এর verified phone number অক্ষত থাকবে।
 - পরিচয় যাচাইয়ে নিরাপদ private storage, consent, restricted review, audit এবং retention/deletion controls না থাকলে ID সংগ্রহ ও ad publication fail-closed থাকবে।
 - UI বর্তমানে বাংলা ও English; পূর্ণ বহু-ভাষা অনুবাদ বাকি।
-- Super Admin-এর নির্ধারিত প্রবেশপদ্ধতি: শুধু নিবন্ধিত মোবাইল নম্বর ও পাসওয়ার্ড; fingerprint, Face Unlock বা অন্য biometric gate থাকবে না।
-- Super Admin authorization server-side owner identity/UID দিয়ে enforce করতে হবে; client-side flag দিয়ে admin access দেওয়া যাবে না।
-- CI evidence: backend tests 71/71 PASS; Android Debug APK build ও artifact upload PASS। এটি real-device QA বা signed release নয়।
-- Super Admin-এর mobile number + password flow-এর পূর্ণ production implementation এবং security QA এখনো অসম্পন্ন; UID owner authorization একাই password-only login সম্পন্ন করে না।
+- Super Admin-এর নির্ধারিত প্রবেশপদ্ধতি: verified mobile number + password; fingerprint, Face Unlock বা অন্য biometric gate নেই।
+- Super Admin login-এ server-side Firebase owner UID ও verified phone মেলে, bcrypt password check হয়, ১৫ মিনিটের session token দেওয়া হয় এবং login rate-limited; dashboard endpoints session token ছাড়া চলে না।
+- Successful Super Admin login audit log-এ লেখা হয়; Android dashboard-এ explicit sign-out আছে।
+- CI evidence: source policy workflow run `50862711285` PASS; prior Android Debug APK build/test run `50862295012` PASS। Latest archive commit-এর পর নতুন Android CI verification pending।
+- Debug APK build production signed AAB বা real-device QA নয়।
