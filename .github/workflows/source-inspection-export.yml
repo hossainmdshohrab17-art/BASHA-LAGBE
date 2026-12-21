@@ -1,0 +1,37 @@
+name: BASHA LAGBE Source Inspection Export
+
+on:
+  push:
+    paths:
+      - ".github/workflows/source-inspection-export.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source archives for inspection
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/source-export/server" "$RUNNER_TEMP/source-export/android" "$RUNNER_TEMP/source-export/web" "$RUNNER_TEMP/source-export/scripts"
+          unzip -oq server.zip -d "$RUNNER_TEMP/source-export/server"
+          APP_ARCHIVE=""
+          for candidate in "app(2).zip" "app.zip" "app_fixed.zip"; do
+            if [ -f "$candidate" ]; then APP_ARCHIVE="$candidate"; break; fi
+          done
+          test -n "$APP_ARCHIVE"
+          unzip -oq "$APP_ARCHIVE" -d "$RUNNER_TEMP/source-export/android"
+          unzip -oq web.zip -d "$RUNNER_TEMP/source-export/web"
+          unzip -oq scripts.zip -d "$RUNNER_TEMP/source-export/scripts"
+          find "$RUNNER_TEMP/source-export" -type f \( -name ".env" -o -name "*.jks" -o -name "*.keystore" \) -delete
+          echo "Extracted source files for source-level inspection."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bashalagbe-source-inspection
+          path: ${{ runner.temp }}/source-export/
+          retention-days: 1
+          if-no-files-found: error
