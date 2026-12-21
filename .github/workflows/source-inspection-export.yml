@@ -41,8 +41,26 @@ jobs:
             echo "=== Authentication/admin-related source paths ==="
             find "$RUNNER_TEMP/source-export" -type f \( -name "*.js" -o -name "*.ts" -o -name "*.java" -o -name "*.kt" -o -name "*.json" \) | grep -Ei 'auth|admin|user|login|security|firebase|route|controller' || true
             echo
-            echo "=== Authentication/admin-related code matches ==="
-            grep -RniE 'SUPER_ADMIN|ADMIN_PASSWORD|ADMIN_PHONE|admin.*(login|auth)|verifyIdToken|bcrypt|argon2|totp|biometric|USE_BIOMETRIC|USE_FINGERPRINT' "$RUNNER_TEMP/source-export" --include='*.js' --include='*.ts' --include='*.java' --include='*.kt' --include='*.json' || true
+            echo "=== Authentication/admin-related code matches (line numbers only) ==="
+            grep -RniE 'SUPER_ADMIN|ADMIN_PASSWORD|ADMIN_PHONE|admin.*(login|auth)|verifyIdToken|bcrypt|argon2|totp|biometric|USE_BIOMETRIC|USE_FINGERPRINT' "$RUNNER_TEMP/source-export" --include='*.js' --include='*.ts' --include='*.java' --include='*.kt' --include='*.json' | sed -E 's/^([^:]+:[0-9]+):.*/\\1/' | sort -u || true
+            echo
+            echo "=== Server source files for direct implementation review ==="
+            for f in "$RUNNER_TEMP/source-export"/server/server/src/*.js "$RUNNER_TEMP/source-export"/server/server/admin/*.js; do
+              [ -f "$f" ] || continue
+              case "$(basename "$f")" in
+                *.test.js) continue ;;
+              esac
+              echo
+              echo "--- ${f#"$RUNNER_TEMP/source-export/"} ---"
+              cat "$f"
+            done
+            echo
+            echo "=== Android app source and Gradle settings ==="
+            find "$RUNNER_TEMP/source-export/android" -type f \\( -name "MainActivity.kt" -o -name "build.gradle.kts" -o -name "build.gradle" \\) -print0 | while IFS= read -r -d '' f; do
+              echo
+              echo "--- ${f#"$RUNNER_TEMP/source-export/"} ---"
+              cat "$f"
+            done
           } > "$REPORT"
           echo "Extracted source files and generated a credential-redacted inspection report."
       - uses: actions/upload-artifact@v4
