@@ -225,3 +225,49 @@ test("public listing feed sanitizes every user-written public text field", () =>
         raise SystemExit("Android archive sanitizer files are incomplete; refusing to alter the Render server archive.")
 else:
     print("No Android server copy found for sanitizer sync; canonical server archive left unchanged.")
+
+
+# Permanently remove legacy biometric permissions from Android source archives.
+for manifest in root.rglob("AndroidManifest.xml"):
+    source = manifest.read_text(encoding="utf-8")
+    cleaned = "\n".join(
+        line for line in source.splitlines()
+        if "android.permission.USE_BIOMETRIC" not in line
+        and "android.permission.USE_FINGERPRINT" not in line
+    ) + "\n"
+    if cleaned != source:
+        manifest.write_text(cleaned, encoding="utf-8")
+        print("Removed legacy biometric permissions from " + str(manifest.relative_to(root)))
+
+# Set the Android module to the agreed API floor and align Java/Kotlin bytecode.
+import re
+for gradle_file in root.rglob("app/build.gradle.kts"):
+    source = gradle_file.read_text(encoding="utf-8")
+    updated, count = re.subn(r"(?m)(\bminSdk\s*=\s*)\d+\b", lambda m: m.group(1) + str(max(24, int(re.search(r"\d+", m.group(0)).group(0)))), source, count=1)
+    if count == 0 and not re.search(r"\bminSdk\s*=\s*24\b", source):
+        raise SystemExit("Could not safely set Android minSdk to 24 in " + str(gradle_file))
+    if "sourceCompatibility = JavaVersion.VERSION_17" not in updated:
+        marker = "    defaultConfig {"
+        if marker not in updated:
+            raise SystemExit("Could not locate Android defaultConfig block in " + str(gradle_file))
+        block = '''    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+'''
+        updated = updated.replace(marker, block + marker, 1)
+    elif 'jvmTarget = "17"' not in updated:
+        marker = "    defaultConfig {"
+        block = '''    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+'''
+        updated = updated.replace(marker, block + marker, 1)
+    if updated != source:
+        gradle_file.write_text(updated, encoding="utf-8")
+        print("Enforced minSdk 24 and Java/Kotlin JVM 17 in " + str(gradle_file.relative_to(root)))
