@@ -80,7 +80,9 @@ jobs:
           test -f scripts.zip || { echo "ERROR: scripts.zip missing"; exit 1; }
           unzip -tq scripts.zip
           unzip -oq scripts.zip -d "$RUNNER_TEMP/server-source"
-          # Apply the same idempotent source-policy patch before backend tests, even if archive sync is queued.\n          python3 scripts/patch_super_admin.py "$RUNNER_TEMP/server-source"\n          # Enforce the one owner-confirmed Firebase project across active source/config files.
+          # Apply the same idempotent source-policy patch before backend tests, even if archive sync is queued.
+          python3 scripts/patch_super_admin.py "$RUNNER_TEMP/server-source"
+          # Enforce the one owner-confirmed Firebase project across active source/config files.
           python3 - <<'PY'
           import json
           from pathlib import Path
