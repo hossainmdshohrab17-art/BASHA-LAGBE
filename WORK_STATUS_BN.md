@@ -6,20 +6,17 @@
 - Super Admin: verified mobile number + password only; biometric নয়।
 - Firebase: `basha-lagbe-6c3ab`; Android package: `com.bashalagbe.app`; Minimum SDK: 24।
 
-## সর্বশেষ সোর্স পরিবর্তন
-- Source policy workflow run `50863645898`: PASS; archive commit `430a815`।
-- Super Admin: owner UID + verified E.164 phone + bcrypt password; ১৫ মিনিট session, rate limit, successful login audit, protected routes।
-- Android Super Admin password prompt, memory-only session header ও sign-out।
-- Web: authenticated contact-number reveal; নিজের active/suspended listing remove; account deletion action।
-- Firebase Phone Auth error message corrected; web UI আর appId registration ভুলভাবে pending বলে না।
-- Root ও bundled Render config-এ private `ADMIN_PHONE`; legacy Firebase ID archive audit-এ নেই।
-
-## সর্বশেষ পূর্ণ CI
-- Android Build run `50862910284`: 72/72 backend tests PASS; Debug APK build, verify ও upload PASS।
-- এই build web contact/account deletion source patch-এর আগের archive snapshot-এ; archive commit `430a815`-এর পর নতুন CI build যাচাই করতে হবে।
+## সর্বশেষ যাচাইকৃত সোর্স ও CI
+- Source policy run `50864471528`: PASS; archive commit `38761c9`।
+- Android Build run `50864471538`: **73/73 backend tests PASS**, 0 fail; web JavaScript syntax check PASS; Android Debug APK build/verify/upload PASS।
+- APK artifact ID `17466140388`; size 13,230,796 bytes; SHA-256 `6b61e068a02362bd736262596422c102d810e5e4509d498d1c19bdea7d800620`।
+- Super Admin: verified Firebase owner UID + E.164 phone + bcrypt password; ১৫ মিনিটের JWT session, rate limit, successful login audit, protected routes।
+- Android: password prompt, memory-only session token, explicit sign-out।
+- Web: authenticated contact reveal, own listing removal, account deletion control।
+- Root ও bundled Render config-এ private `ADMIN_PHONE`; legacy Firebase ID `basha-4a10b` archive audit-এ নেই।
 
 ## বাহ্যিক সেবা/মালিকের credential ছাড়া live করা যাবে না
-1. Firebase Phone Auth/Admin service account ও real OTP test।
+1. Firebase Phone Auth/Admin service account এবং real OTP test।
 2. Render secrets-এ actual owner UID, E.164 phone, bcrypt password hash, JWT secret ও Firebase service account configure।
 3. Render API + PostgreSQL production deployment এবং HTTPS URL।
 4. Real Android/iPhone device-এ install, OTP, listings, privacy, notifications, deletion ও Super Admin login QA।
@@ -27,4 +24,4 @@
 6. Real AdMob IDs, consent, Google approval ও live ad test।
 7. Release signing key, signed AAB, Play Console review; iPhone Safari/PWA QA।
 
-**সিদ্ধান্ত:** Source features committed; prior 72/72 tests ও Debug APK CI successful। Latest web source archive commit-এর CI verification pending। Production signed AAB/live service/real-device QA এখনো হয়নি। কোনো পেমেন্ট করা হয়নি।
+**সিদ্ধান্ত:** Source archive patch, 73/73 automated tests, web syntax check এবং Debug APK CI সফল। এটি production signed AAB, live service বা real-device QA নয়। কোনো পেমেন্ট করা হয়নি।
