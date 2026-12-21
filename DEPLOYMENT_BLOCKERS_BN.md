@@ -1,28 +1,27 @@
-# গ্রাহকদের ব্যবহারের আগে বাধ্যতামূলক বাকি কাজ
+# BASHA LAGBE — পেমেন্টের আগে/পরে কাজের বাধা
 
-## সোর্সে প্রস্তুত
-- পোস্টিং, বাসা খোঁজা, ভাড়া হলে বন্ধ করা এবং নিজের বিজ্ঞাপন সরানো—সব বিনামূল্যে।
-- API ISO country/currency code গ্রহণ করে এবং দেশ দিয়ে listing filter সমর্থন করে।
-- E.164 international phone number validation।
-- বাংলাদেশি বাসা/রুম/রুমমেট মডেল ও বাংলা/ইংরেজি UI; আন্তর্জাতিক country/currency foundation যোগ হয়েছে।
-- Public listing feed ফোন নম্বর প্রকাশ করে না; contact route authenticated এবং active listing-এ সীমাবদ্ধ।
-- NID front/back only; selfie video নেই।
+## বিনা-পেমেন্টে প্রস্তুত বা করা সম্ভব
+- Source-level free model: browse, post, rented close এবং নিজের listing remove—সব ফ্রি।
+- ISO country/currency code ও E.164 phone validation; public listing feed-এ phone number প্রকাশ না করা।
+- Android Minimum SDK 24 configuration।
+- Play Store listing text ও privacy/security preparation-এর draft।
+- Backend automated tests ও source audit চালানো (source archive থেকে extract করা সম্ভব হলে)।
+- Super Admin-এর password-only policy: নির্ধারিত mobile number + password; biometric নয়; server-side owner authorization।
+- Android debug build/QA চালানো, যদি CI source ও build configuration সঠিকভাবে প্রস্তুত হয়।
 
-## লাইভ করার আগে মালিক/সেবা-প্রদানকারী নির্ভর কাজ
-1. Render-এ সার্ভার ও ডেটাবেস deploy, production domain/HTTPS।
-2. Firebase Web app নিবন্ধন, Web app ID, Phone Authentication ও authorized domain।
-3. Firebase Admin service account Render secret-এ যোগ।
-4. অনুমোদিত নিরাপদ NID private storage, consent, সীমিত admin review, retention/deletion ব্যবস্থা।
-5. AdMob অ্যাকাউন্টে অ্যাপ নিবন্ধন, App ID ও প্রতিটি placement-এর Ad Unit ID; SDK সংযুক্তি এবং বাস্তব বিজ্ঞাপন পরীক্ষা।
-6. Super Admin UID, admin credentials ও TOTP secret নিরাপদে Render secrets-এ যোগ।
-7. সম্পূর্ণ বহু-ভাষা অনুবাদ; বর্তমানে বাংলা/ইংরেজি UI-ই আছে।
-8. বাস্তব Android/iPhone-এ OTP, NID flow, listing, rented close, phone privacy, notifications ও account deletion পরীক্ষা।
-9. Android release signing key দিয়ে signed AAB এবং Play Store review; iPhone PWA HTTPS/Safari পরীক্ষা।
+## এখনকার যাচাইকৃত blocker
+1. Source code ও tests server.zip এবং app(2).zip-এর ভেতরে। বর্তমান CI-তে source-guard test fingerprint/BIOMETRIC_STRONG বাধ্যতামূলক করছে; নতুন password-only সিদ্ধান্তের সঙ্গে এটি সাংঘর্ষিক। ZIP-এর ভেতরের source ও test সংশোধন এবং পুনরায় pack/commit করা বাকি।
+2. Android Build workflow source-guard failure-এর কারণে Android preparation/build ধাপে পৌঁছায়নি; Debug APK তৈরি হয়েছে—এমন প্রমাণ নেই।
+3. Release workflow-তে Production API URL, আসল AdMob App ID/Ad Unit IDs এবং Android signing keystore secrets অনুপস্থিত।
+4. Render backend/database, Firebase Phone Auth/Admin configuration, production HTTPS domain ও owner secrets live deployment/verification বাকি।
+5. Identity document storage/review নিরাপদভাবে configure না হওয়া পর্যন্ত NID/ID সংগ্রহ বা সংশ্লিষ্ট ad publication চালু করা যাবে না।
+6. পূর্ণ বহু-ভাষা অনুবাদ, real-device QA, Play Store review এবং iOS release path বাকি।
 
-## নিরাপত্তা
-- Payment gateway দরকার নেই; ব্যবহারকারীর কাছ থেকে কোনো অর্থ নেওয়া হবে না।
-- Identity storage disabled থাকলে NID ছবি/নম্বর সংগ্রহ করা যাবে না এবং বিজ্ঞাপন প্রকাশ বন্ধ থাকবে।
-- Secret/password/service-account/TOTP/GitHub token GitHub-এ commit করা যাবে না।
+## নিরাপত্তা ও খরচ
+- ব্যবহারকারীর কাছ থেকে browse/post/remove-এর জন্য কোনো ফি নেওয়া হবে না।
+- Payment gateway প্রয়োজন নেই, যদি ভবিষ্যতে নতুন কোনো paid feature যোগ না করা হয়।
+- Secret, password, service-account JSON, signing key বা GitHub token source control বা chat-এ দেওয়া যাবে না।
+- Hosting, Play Console registration/payment, domain বা অন্যান্য paid provider খরচের আগে ব্যবহারকারীর অনুমতি নিতে হবে।
 
-## সীমাবদ্ধতা
-এই সোর্স একা live service, AdMob revenue বা store-ready signed app তৈরি করে না। Hosting, Firebase secrets, secure identity provider, AdMob IDs, release signing ও device QA প্রয়োজন।
+## সমাপ্তির মানদণ্ড
+কোনো কাজকে complete বলা যাবে কেবল source commit, সফল automated checks, বাস্তব build artifact এবং প্রয়োজনীয় QA evidence পাওয়া গেলে। CI test disable/skip করে green দেখানো গ্রহণযোগ্য নয়।
