@@ -44,6 +44,20 @@ jobs:
           mkdir -p app
           if [ -f "$MODULE_DIR/build.gradle.kts" ]; then cp "$MODULE_DIR/build.gradle.kts" app/; else cp "$MODULE_DIR/build.gradle" app/; fi
           cp -r "$MODULE_DIR/src" app/
+          # Validate the owner-confirmed Firebase project before producing a release bundle.
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          cfg = json.loads(Path("google-services.json").read_text(encoding="utf-8"))
+          info = cfg.get("project_info", {})
+          if info.get("project_id") != "basha-lagbe-6c3ab" or str(info.get("project_number")) != "144436215125":
+              raise SystemExit("ERROR: Firebase project ID/number mismatch")
+          if not any(c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.bashalagbe.app" for c in cfg.get("client", [])):
+              raise SystemExit("ERROR: Firebase Android package mismatch")
+          if "basha-lagbe-6c3ab" not in Path("render.yaml").read_text(encoding="utf-8"):
+              raise SystemExit("ERROR: Render Firebase project mismatch")
+          print("Release Firebase project verified: basha-lagbe-6c3ab.")
+          PY
           # Keep Super Admin authentication password-only; strip legacy biometric permissions.
           python3 - <<'PY'
           from pathlib import Path
