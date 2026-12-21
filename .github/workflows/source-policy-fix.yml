@@ -91,8 +91,8 @@ jobs:
           canonical_web = root / "web" / "web" / "config.js"
           if canonical_web.is_file():
               web_copies = 0
-              for p in root.rglob("web" / Path("config.js")):
-                  if p.resolve() != canonical_web.resolve():
+              for p in root.rglob("config.js"):
+                  if p.parent.name == "web" and p.resolve() != canonical_web.resolve():
                       shutil.copy2(canonical_web, p)
                       web_copies += 1
           else:
