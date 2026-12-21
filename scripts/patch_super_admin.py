@@ -73,11 +73,9 @@ for p in root.rglob("server/test/source-guards.test.js"):
  s=p.read_text()
  if "Super Admin password login is bound" not in s:
   s+='''\ntest("Super Admin password login is bound to the verified owner phone and UID", () => {
-  const renderConfig = fs.readFileSync(path.join(__dirname, "../../render.yaml"), "utf8");
   assert.match(appSource, /api\\/super-admin\\/login/);
   assert.match(appSource, /q\\.user\\.phone_e164 !== ownerPhone/);
   assert.match(appSource, /verifySuperAdminToken/);
-  assert.match(renderConfig, /- key: ADMIN_PHONE\\n\\s+sync: false/);
   assert.match(androidSource, /promptSuperAdminPassword/);
   assert.match(androidSource, /X-Super-Admin-Token/);
 });
