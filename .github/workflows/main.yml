@@ -34,6 +34,9 @@ jobs:
           unzip -tq "$APP_ARCHIVE"
           mkdir -p "$RUNNER_TEMP/server-source"
           unzip -oq server.zip -d "$RUNNER_TEMP/server-source"
+          # Source-guard tests resolve Android files relative to the extracted server tree.
+          # Extract the verified Android archive into the same temporary source root.
+          unzip -oq "$APP_ARCHIVE" -d "$RUNNER_TEMP/server-source"
           PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
           test -n "$PACKAGE_JSON" || { echo "ERROR: server package.json not found"; exit 1; }
           SERVER_DIR="$(dirname "$PACKAGE_JSON")"
