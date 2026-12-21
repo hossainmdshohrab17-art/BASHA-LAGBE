@@ -57,32 +57,30 @@ jobs:
           PY
 
 
-      - name: Set Android Minimum SDK to 24
+      - name: Enforce Android Minimum SDK 24
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
           import re
-          candidates = [Path("app/build.gradle.kts"), Path("app/build.gradle")]
+          candidates = [Path('app/build.gradle.kts'), Path('app/build.gradle')]
           build_file = next((p for p in candidates if p.is_file()), None)
-          if build_file is None:
-              raise SystemExit("App Gradle build file not found")
-          content = build_file.read_text(encoding="utf-8")
-          patterns = [
-              r'(\bminSdk\s*=\s*)23\b',
-              r'(\bminSdkVersion\s*(?:=\s*)?)23\b',
-              r'(\bminSdkVersion\s*\(\s*)23(\s*\))',
-          ]
-          updated = content
-          count = 0
+          if build_file is None: raise SystemExit('App module Gradle file not found')
+          source = build_file.read_text(encoding='utf-8')
+          patterns = [r'(\bminSdk\s*=\s*)(\d+)\b', r'(\bminSdkVersion\s*(?:=\s*)?)(\d+)\b', r'(\bminSdkVersion\s*\(\s*)(\d+)(\s*\))']
+          updated, changes = source, 0
           for pattern in patterns:
-              updated, n = re.subn(pattern, lambda m: m.group(1) + "24" + (m.group(2) if m.lastindex and m.lastindex >= 2 else ""), updated)
-              count += n
-          if count == 0:
-              raise SystemExit("Could not find an explicit Minimum SDK 23 setting; no source was changed")
-          build_file.write_text(updated, encoding="utf-8")
-          print(f"Updated {build_file}: Minimum SDK 23 -> 24 ({count} setting(s))")
+              def replace(match):
+                  return match.group(1) + str(max(24, int(match.group(2)))) + (match.group(3) if match.lastindex and match.lastindex >= 3 else '')
+              updated, count = re.subn(pattern, replace, updated)
+              changes += count
+          if changes:
+              build_file.write_text(updated, encoding='utf-8')
+              print('Minimum SDK enforced at 24.')
+          elif re.search(r'\bminSdk(?:Version)?\s*(?:=\s*)?(?:\(\s*)?24\b', source):
+              print('Minimum SDK already 24.')
+          else: raise SystemExit('Could not safely locate numeric minSdk declaration')
           PY
 
       - name: Set up Java 17
