@@ -58,6 +58,18 @@ jobs:
           source = "\n".join(line for line in source.splitlines() if "android.permission.USE_BIOMETRIC" not in line and "android.permission.USE_FINGERPRINT" not in line) + "\n"
           if "android.permission.USE_BIOMETRIC" in source or "android.permission.USE_FINGERPRINT" in source:
               raise SystemExit("Biometric permission remains in Android manifest")
+          source = source.replace('    kotlinOptions { jvmTarget = "17" }\n\n', "")
+          compiler_marker = "// Never allow a release artifact"
+          compiler_block = '''kotlin {
+              compilerOptions {
+                  jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+              }
+          }
+
+          '''
+          if "jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17" not in source:
+              if compiler_marker not in source: raise SystemExit("Could not find Kotlin compilerOptions insertion point")
+              source = source.replace(compiler_marker, compiler_block + compiler_marker, 1)
           p.write_text(source, encoding="utf-8")
           print("Password-only policy verified: no biometric manifest permissions.")
           PY
@@ -207,17 +219,10 @@ jobs:
               sourceCompatibility = JavaVersion.VERSION_17
               targetCompatibility = JavaVersion.VERSION_17
           }
-          kotlinOptions {
-              jvmTarget = "17"
-          }
-
-          '''
+'''
           if "sourceCompatibility = JavaVersion.VERSION_17" not in source:
               if marker not in source: raise SystemExit("Could not find Android defaultConfig for JVM target alignment")
               source = source.replace(marker, block + marker, 1)
-          elif 'jvmTarget = "17"' not in source:
-              if marker not in source: raise SystemExit("Could not find Android defaultConfig for Kotlin JVM target")
-              source = source.replace(marker, '    kotlinOptions { jvmTarget = "17" }\n\n' + marker, 1)
           p.write_text(source, encoding="utf-8")
           print("Java and Kotlin JVM targets aligned to 17.")
           PY
