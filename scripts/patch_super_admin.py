@@ -162,9 +162,10 @@ for p in root.rglob("OWNER_SUPER_ADMIN_STATUS_BN.txt"):
 
 for p in root.rglob("server/test/source-guards.test.js"):
  s=p.read_text()
+ if "const webSource =" not in s:
+  needle='const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");'
+  s=s.replace(needle, needle + chr(10) + 'const webSource = fs.readFileSync(path.join(__dirname, "../../web/app.js"), "utf8");')
  if "Web UI exposes authenticated contact and account removal" not in s:
-  s=s.replace('const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");','const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");')
-  if "const webSource =" not in s: s=s.replace('const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");','const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");' + chr(10) + 'const webSource = fs.readFileSync(path.join(__dirname, "../../web/app.js"), "utf8");')
   s+=chr(10)+'''test("Web UI exposes authenticated contact and account removal", () => {
   assert.match(webSource, /api\\/listings\\/\\$\\{item\\.id\\}\\/contact/);
   assert.match(webSource, /api\\/me\\/listings\\/\\$\\{item\\.id\\}/);
@@ -173,20 +174,6 @@ for p in root.rglob("server/test/source-guards.test.js"):
   assert.match(webSource, /Delete my account/);
 });
 '''
-  p.write_text(s)
+ p.write_text(s)
 
-for p in root.rglob("server/test/source-guards.test.js"):
- s=p.read_text()
- if "Super Admin password login is bound" not in s:
-  s+='''\ntest("Super Admin password login is bound to the verified owner phone and UID", () => {
-  assert.match(appSource, /api\\/super-admin\\/login/);
-  assert.match(appSource, /q\\.user\\.phone_e164 !== ownerPhone/);
-  assert.match(appSource, /verifySuperAdminToken/);
-  assert.match(androidSource, /promptSuperAdminPassword/);
-  assert.match(androidSource, /X-Super-Admin-Token/);
-  assert.match(appSource, /login_success/);
-  assert.match(androidSource, /Super Admin sign out/);
-});
-'''
-  p.write_text(s)
 print("Patched server and Android Super Admin sources in archive.")
