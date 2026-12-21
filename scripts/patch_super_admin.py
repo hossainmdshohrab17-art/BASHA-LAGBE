@@ -69,6 +69,12 @@ for p in root.rglob("MainActivity.kt"):
 '''
   s=s.replace("    private fun showSuperAdminDashboard() {",fn+"    private fun showSuperAdminDashboard() {")
   p.write_text(s)
+for p in root.rglob("render.yaml"):
+ s=p.read_text()
+ if "- key: ADMIN_PHONE" not in s:
+  s=s.replace("      - key: SUPER_ADMIN_FIREBASE_UID\\n        sync: false", "      - key: SUPER_ADMIN_FIREBASE_UID\\n        sync: false\\n      - key: ADMIN_PHONE\\n        sync: false")
+  p.write_text(s)
+
 for p in root.rglob("server/test/source-guards.test.js"):
  s=p.read_text()
  if "Super Admin password login is bound" not in s:
