@@ -180,3 +180,48 @@ for p in root.rglob("server/test/source-guards.test.js"):
  p.write_text(s)
 
 print("Patched server and Android Super Admin sources in archive.")
+
+
+# Synchronize the newer public-listing privacy sanitizer from the Android archive
+# into the canonical server archive used by Render. Keep unrelated server files untouched.
+android_server_candidates = list(root.glob("app*/BashaLagbeBuild/server"))
+if not android_server_candidates:
+    android_server_candidates = list(root.rglob("BashaLagbeBuild/server"))
+canonical_server = root / "server" / "server"
+if android_server_candidates and (canonical_server / "src" / "app.js").is_file():
+    android_server = android_server_candidates[0]
+    source_app = android_server / "src" / "app.js"
+    source_policy = android_server / "src" / "listing-policy.js"
+    source_policy_test = android_server / "test" / "listing-policy.test.js"
+    if source_app.is_file() and source_policy.is_file() and source_policy_test.is_file():
+        if "sanitizePublicListing" not in source_app.read_text(encoding="utf-8"):
+            raise SystemExit("Android archive sanitizer source is missing; refusing partial sync.")
+        import shutil
+        for rel in ("src/app.js", "src/listing-policy.js", "test/listing-policy.test.js", "package.json"):
+            candidate = android_server / rel
+            if candidate.is_file():
+                target = canonical_server / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(candidate, target)
+        guard = canonical_server / "test" / "source-guards.test.js"
+        if guard.is_file():
+            guard_source = guard.read_text(encoding="utf-8")
+            marker = 'test("public listing feed sanitizes every user-written public text field"'
+            if marker not in guard_source:
+                guard_source += '''
+
+test("public listing feed sanitizes every user-written public text field", () => {
+  assert.match(appSource, /r\\.rows\\.map\\(sanitizePublicListing\\)/);
+  const policy = fs.readFileSync(path.join(__dirname, "../src/listing-policy.js"), "utf8");
+  assert.match(policy, /title:\\s*redactContactNumbers\\(row\\.title\\)/);
+  assert.match(policy, /description:\\s*redactContactNumbers\\(row\\.description\\)/);
+  assert.match(policy, /city:\\s*redactContactNumbers\\(row\\.city\\)/);
+  assert.match(policy, /area:\\s*redactContactNumbers\\(row\\.area\\)/);
+});
+'''
+                guard.write_text(guard_source, encoding="utf-8")
+        print("Synchronized public listing phone-number redaction into the canonical Render server archive.")
+    else:
+        raise SystemExit("Android archive sanitizer files are incomplete; refusing to alter the Render server archive.")
+else:
+    print("No Android server copy found for sanitizer sync; canonical server archive left unchanged.")
