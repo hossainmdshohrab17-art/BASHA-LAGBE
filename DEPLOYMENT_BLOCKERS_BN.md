@@ -4,15 +4,11 @@
 - Browse, post, rented close ও নিজের listing remove—সব ফ্রি।
 - Firebase project `basha-lagbe-6c3ab`, project number `144436215125`, package `com.bashalagbe.app`, Minimum SDK 24।
 - Legacy Firebase ID `basha-4a10b` source archive audit-এ নেই।
-- Super Admin verified owner UID + verified phone + bcrypt password server-side যাচাই; ১৫ মিনিটের session, rate limit, login audit log, protected routes।
+- Super Admin verified owner UID + verified phone + bcrypt password server-side যাচাই; ১৫ মিনিটের session, rate limit, login audit, protected routes।
 - Android Super Admin password prompt, memory-only session token ও sign-out।
-- Source policy workflow `50862910377` PASS।
-- Android Build `50862910284`: 72/72 backend tests PASS; Debug APK build, verify ও upload PASS।
-
-## পেমেন্ট ছাড়াই এখনো করা সম্ভব
-1. Android ও web-এর static security/privacy/error/offline/listing ownership review।
-2. Play Store listing text, privacy policy, Data Safety ও account deletion declaration final review।
-3. পূর্ণ localization inventory এবং untranslated strings audit।
+- Web authenticated contact reveal, own listing removal, account deletion control।
+- Source policy run `50864471528` PASS; archive commit `38761c9`।
+- Android Build `50864471538`: 73/73 backend tests PASS; web syntax check PASS; Debug APK build, verify ও upload PASS।
 
 ## মালিকের credential/বাহ্যিক সেবা ছাড়া live করা যাবে না
 - Firebase Phone Auth/Admin service account, owner UID, E.164 ADMIN_PHONE, bcrypt ADMIN_PASSWORD_HASH, JWT_SECRET।
@@ -28,4 +24,4 @@
 - কোনো paid hosting/domain/Play Console payment user-এর স্পষ্ট অনুমতি ছাড়া নয়।
 - CI সবুজ করার জন্য test disable/skip করা যাবে না।
 
-**সিদ্ধান্ত:** Automated tests ও Debug APK CI সফল। Production/live, monetization ও Play Store release এখনো সম্পন্ন নয়।
+**সিদ্ধান্ত:** 73/73 automated tests, web syntax check ও Debug APK CI সফল। Production/live, monetization ও Play Store release এখনো সম্পন্ন নয়।
