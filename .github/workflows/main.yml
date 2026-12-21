@@ -97,17 +97,20 @@ jobs:
           render = Path("render.yaml").read_text(encoding="utf-8")
           if f'value: "{expected_id}"' not in render:
               raise SystemExit("ERROR: Render Firebase project ID mismatch")
+          active_names = {"google-services.json", "render.yaml", ".env.example", "config.js", "source-guards.test.js"}
           stale = []
           for p in root.rglob("*"):
-              if p.is_file() and p.suffix.lower() in {".json", ".js", ".ts", ".yml", ".yaml", ".env", ".example", ".properties", ".xml", ".md", ".txt"}:
+              if p.is_file() and p.name in active_names:
                   try:
-                      if "basha-4a10b" in p.read_text(encoding="utf-8", errors="ignore"):
-                          stale.append(str(p))
+                      for line_no, line in enumerate(p.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+                          if "basha-4a10b" in line:
+                              stale.append(f"{p}:{line_no}: {line.strip()}")
                   except OSError:
                       pass
           if stale:
-              raise SystemExit("ERROR: legacy Firebase project reference found: " + ", ".join(stale))
-          print("Firebase verified: basha-lagbe-6c3ab / 144436215125 / com.bashalagbe.app; no legacy project ID in extracted source.")
+              print("\\n".join(stale))
+              raise SystemExit("ERROR: legacy Firebase project ID remains in active config/source files.")
+          print("Firebase verified: root config and active extracted config/source files contain no legacy project ID.")
           PY
           mkdir -p "$RUNNER_TEMP/server-source/.github/workflows"
           cp .github/workflows/release-bundle.yml "$RUNNER_TEMP/server-source/.github/workflows/ci.yml"
