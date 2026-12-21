@@ -1,11 +1,12 @@
-# Super Admin — মালিকের ফিঙ্গারপ্রিন্ট
+# Super Admin — পুরোনো Fingerprint নির্দেশনা (বাতিল)
 
-1. সাধারণ ব্যবহারকারী ফোন OTP দিয়ে লগইন করবেন; তাঁদের ফিঙ্গারপ্রিন্ট লাগবে না।
-2. সার্ভারের private `SUPER_ADMIN_UID` দিয়ে অনুমোদিত মালিক লগইন করলে তবেই Super Admin entry দেখা যাবে।
-3. প্রথমবার `আমার ফিঙ্গারপ্রিন্ট নিবন্ধন করুন` চাপলে Android-এর শক্তিশালী biometric prompt খুলবে। নিজের আঙুলের ছাপ সফলভাবে যাচাই হলে Android Keystore-এ app-bound signing key তৈরি/ব্যবহার করে নিবন্ধন নিশ্চিত হবে।
-4. পরেরবার Super Admin খুলতে একই biometric key দিয়ে authentication লাগবে।
-5. অ্যাপ ফিঙ্গারপ্রিন্টের ছবি/টেমপ্লেট নেয় বা সার্ভারে পাঠায় না। Android OS-এর biometric subsystem শুধু সফল/ব্যর্থ ফল জানায়।
-6. অন্য ব্যবহারকারীদের জন্য biometric enrollment বাধ্যতামূলক নয়।
-7. নতুন ফোনে মালিকের Firebase account ও server-side Super Admin UID দিয়ে পুনরায় অনুমোদন পাওয়ার পর ওই ফোনে fingerprint register করতে হবে। ফোনের biometric enrollment বদলালে Android Keystore key invalid হতে পারে; সে ক্ষেত্রে পুনরায় নিবন্ধন করতে হবে।
+এই নথির fingerprint/biometric enrollment নির্দেশনা বাতিল। বর্তমান সিদ্ধান্ত অনুযায়ী BASHA LAGBE Super Admin প্রবেশে fingerprint, Face Unlock, BiometricPrompt বা Android Keystore biometric gate থাকবে না।
 
-**গুরুত্বপূর্ণ:** এটি source-code implementation। APK build, বাস্তব ফোনে biometric পরীক্ষা, production owner UID সেট করা এবং production backend deployment এখনো আলাদা release কাজ।
+## বর্তমান নিয়ম
+- Super Admin প্রবেশ: নির্ধারিত মোবাইল নম্বর + পাসওয়ার্ড।
+- সার্ভার-side owner identity/UID যাচাই ছাড়া admin API access দেওয়া যাবে না।
+- পাসওয়ার্ড server-side নিরাপদ hash হিসেবে রাখতে হবে; rate limiting, secure session, audit এবং recovery আবশ্যক।
+- কোনো password বা secret GitHub source, APK, public config বা chat-এ রাখা যাবে না।
+
+## বাস্তবায়ন অবস্থা
+এই নথি আপডেট করা মানে Android/backend source code থেকে biometric implementation সরানো হয়েছে—এমন নয়। Source archive-এর ভিতরের implementation ও পুরোনো source-guard test সংশোধন, automated test এবং Android build verification এখনো বাকি।
