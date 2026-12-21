@@ -1,5 +1,6 @@
 
 name: BASHA LAGBE Android Build
+# Firebase configuration is verified against the owner-confirmed basha-lagbe-6c3ab project.
 
 on:
   push:
