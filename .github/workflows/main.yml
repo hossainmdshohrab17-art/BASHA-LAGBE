@@ -44,6 +44,27 @@ jobs:
           mkdir -p "$RUNNER_TEMP/server-source/app"
           test -d "$ANDROID_MODULE_DIR/src" || { echo "ERROR: Android module src directory missing"; exit 1; }
           cp -r "$ANDROID_MODULE_DIR/src" "$RUNNER_TEMP/server-source/app/"
+          if [ -f "$ANDROID_MODULE_DIR/build.gradle.kts" ]; then
+            cp "$ANDROID_MODULE_DIR/build.gradle.kts" "$RUNNER_TEMP/server-source/app/"
+          elif [ -f "$ANDROID_MODULE_DIR/build.gradle" ]; then
+            cp "$ANDROID_MODULE_DIR/build.gradle" "$RUNNER_TEMP/server-source/app/"
+          else
+            echo "ERROR: Android module Gradle file missing"; exit 1
+          fi
+          test -f google-services.json || { echo "ERROR: google-services.json missing"; exit 1; }
+          cp google-services.json "$RUNNER_TEMP/server-source/app/google-services.json"
+          for root_file in render.yaml COUNTRY_IDENTITY_VERIFICATION_POLICY_BN.md; do
+            test -f "$root_file" || { echo "ERROR: required root file $root_file missing"; exit 1; }
+            cp "$root_file" "$RUNNER_TEMP/server-source/"
+          done
+          test -f web.zip || { echo "ERROR: web.zip missing"; exit 1; }
+          unzip -tq web.zip
+          unzip -oq web.zip -d "$RUNNER_TEMP/server-source"
+          test -f scripts.zip || { echo "ERROR: scripts.zip missing"; exit 1; }
+          unzip -tq scripts.zip
+          unzip -oq scripts.zip -d "$RUNNER_TEMP/server-source"
+          mkdir -p "$RUNNER_TEMP/server-source/.github/workflows"
+          cp .github/workflows/main.yml "$RUNNER_TEMP/server-source/.github/workflows/ci.yml"
           PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
           test -n "$PACKAGE_JSON" || { echo "ERROR: server package.json not found"; exit 1; }
           SERVER_DIR="$(dirname "$PACKAGE_JSON")"
