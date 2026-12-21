@@ -88,7 +88,7 @@ for p in root.rglob("app.js"):
   s=s.replace("Firebase Web App এখনো নিবন্ধন করা হয়নি। OTP চালু করতে Firebase Console-এ Web App যোগ করে web/config.js-এর appId বসাতে হবে।","Firebase Phone Auth বা অনুমোদিত ডোমেইন প্রস্তুত নয়। Firebase Console-এর Phone provider ও authorized domain যাচাই করুন।")
   s=s.replace("Firebase Web App is not registered yet. Add a Web App in Firebase Console and set its appId in web/config.js to enable OTP.","Firebase Phone Auth or this domain is not configured yet. Check the Phone provider and authorized domains in Firebase Console.")
   a=s.index("function renderListing(item){")
-  b=s.index("\\nasync function loadAccount()",a)
+  b=s.index(chr(10)+"async function loadAccount()",a)
   s=s[:a]+'''function renderListing(item) {
   const card=document.createElement("article"); card.className="listing-card";
   const title=document.createElement("h3"); title.textContent=item.title;
@@ -162,8 +162,9 @@ for p in root.rglob("OWNER_SUPER_ADMIN_STATUS_BN.txt"):
 for p in root.rglob("server/test/source-guards.test.js"):
  s=p.read_text()
  if "Web UI exposes authenticated contact and account removal" not in s:
-  s=s.replace('const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");','const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");\\nconst webSource = fs.readFileSync(path.join(__dirname, "../../web/app.js"), "utf8");')
-  s+='''\\ntest("Web UI exposes authenticated contact and account removal", () => {
+  s=s.replace('const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");','const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");')
+  if "const webSource =" not in s: s=s.replace('const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");','const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");' + chr(10) + 'const webSource = fs.readFileSync(path.join(__dirname, "../../web/app.js"), "utf8");')
+  s+=chr(10)+'''test("Web UI exposes authenticated contact and account removal", () => {
   assert.match(webSource, /api\\/listings\\/\\$\\{item\\.id\\}\\/contact/);
   assert.match(webSource, /api\\/me\\/listings\\/\\$\\{item\\.id\\}/);
   assert.match(webSource, /apiCall\\("\\/api\\/me",\\{method:"DELETE"\\}\\)/);
