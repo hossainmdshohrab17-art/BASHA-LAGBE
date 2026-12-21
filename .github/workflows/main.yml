@@ -37,6 +37,13 @@ jobs:
           # Source-guard tests resolve Android files relative to the extracted server tree.
           # Extract the verified Android archive into the same temporary source root.
           unzip -oq "$APP_ARCHIVE" -d "$RUNNER_TEMP/server-source"
+          # Normalize Android module layout for server/test/source-guards.test.js.
+          ANDROID_MANIFEST=$(find "$RUNNER_TEMP/server-source" -type f -path "*/src/main/AndroidManifest.xml" -print -quit)
+          test -n "$ANDROID_MANIFEST" || { echo "ERROR: AndroidManifest.xml missing from source archive"; exit 1; }
+          ANDROID_MODULE_DIR="$(dirname "$(dirname "$(dirname "$ANDROID_MANIFEST")")")"
+          mkdir -p "$RUNNER_TEMP/server-source/app"
+          test -d "$ANDROID_MODULE_DIR/src" || { echo "ERROR: Android module src directory missing"; exit 1; }
+          cp -r "$ANDROID_MODULE_DIR/src" "$RUNNER_TEMP/server-source/app/"
           PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
           test -n "$PACKAGE_JSON" || { echo "ERROR: server package.json not found"; exit 1; }
           SERVER_DIR="$(dirname "$PACKAGE_JSON")"
