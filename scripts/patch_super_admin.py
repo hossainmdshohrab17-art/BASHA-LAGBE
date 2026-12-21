@@ -81,6 +81,66 @@ for p in root.rglob("render.yaml"):
   s=s.replace("      - key: SUPER_ADMIN_FIREBASE_UID" + chr(10) + "        sync: false", "      - key: SUPER_ADMIN_FIREBASE_UID" + chr(10) + "        sync: false" + chr(10) + "      - key: ADMIN_PHONE" + chr(10) + "        sync: false")
   p.write_text(s)
 
+
+for p in root.rglob("app.js"):
+ if p.parent.name == "web":
+  s=p.read_text()
+  s=s.replace("Firebase Web App এখনো নিবন্ধন করা হয়নি। OTP চালু করতে Firebase Console-এ Web App যোগ করে web/config.js-এর appId বসাতে হবে।","Firebase Phone Auth বা অনুমোদিত ডোমেইন প্রস্তুত নয়। Firebase Console-এর Phone provider ও authorized domain যাচাই করুন।")
+  s=s.replace("Firebase Web App is not registered yet. Add a Web App in Firebase Console and set its appId in web/config.js to enable OTP.","Firebase Phone Auth or this domain is not configured yet. Check the Phone provider and authorized domains in Firebase Console.")
+  a=s.index("function renderListing(item){")
+  b=s.index("\\nasync function loadAccount()",a)
+  s=s[:a]+'''function renderListing(item) {
+  const card=document.createElement("article"); card.className="listing-card";
+  const title=document.createElement("h3"); title.textContent=item.title;
+  const loc=document.createElement("p"); loc.textContent=[item.city,item.area].filter(Boolean).join(" • ");
+  const price=document.createElement("p"); price.className="price"; price.textContent=`${formatRent(item.rentAmount,item.currency)} / ${t("মাস","month")}`;
+  const kind=document.createElement("p"); const names={apartment:t("ফ্ল্যাট","Apartment"),room:t("রুম","Room"),house:t("বাড়ি","House"),roommate:t("রুমমেট","Roommate")}; kind.textContent=names[item.listingType]||item.listingType;
+  const desc=document.createElement("p"); desc.textContent=item.description||"";
+  const actions=document.createElement("div"); actions.className="card-actions";
+  const contact=document.createElement("button"); contact.className="outline"; contact.type="button"; contact.textContent=t("যোগাযোগের নম্বর দেখুন","View contact number");
+  contact.onclick=async()=>{if(!currentUser){openAuth();return;}try{const data=await apiCall(`/api/listings/${item.id}/contact`);const link=document.createElement("a");link.href=`tel:${data.contactPhoneE164}`;link.textContent=data.contactPhoneE164;actions.replaceChildren(link);}catch(e){alert(e.message);}};
+  actions.append(contact); card.append(title,loc,price,kind,desc,actions); $("listingGrid").append(card);
+}
+''' + s[b:]
+  a=s.index("async function loadAccount(){")
+  b=s.index("\nasync function setupFirebase()",a)
+  s=s[:a]+'''async function loadAccount() {
+  const panel=$("accountPanel");
+  if(!currentUser){panel.textContent=t("নিজের বিজ্ঞাপন দেখতে মোবাইল নম্বর দিয়ে লগইন করুন।","Sign in with your phone number to see your listings.");return;}
+  try {
+    const [me,mine]=await Promise.all([apiCall("/api/me"),apiCall("/api/me/listings")]);
+    panel.replaceChildren();
+    const intro=document.createElement("p");intro.textContent=`${currentUser.phoneNumber||""} • ${t("পরিচয় যাচাই","Identity status")}: ${me.user.identityStatus}`;panel.append(intro);
+    for(const item of mine.listings||[]){
+      const row=document.createElement("div");row.className="account-item";
+      const label=document.createElement("span");label.textContent=`${item.title} — ${item.city} — ${formatRent(item.rentAmount,item.currency)} (${item.status})`;row.append(label);
+      if(item.status==="active"){
+        const done=document.createElement("button");done.className="outline";done.type="button";done.textContent=t("ভাড়া হয়েছে — বিনামূল্যে বন্ধ করুন","Rented — close for free");
+        done.onclick=async()=>{if(!confirm(t("বিজ্ঞাপনটি ভাড়া হয়েছে নিশ্চিত করুন। কোনো টাকা লাগবে না।","Confirm the listing is rented. No fee will be charged.")))return;try{await apiCall(`/api/listings/${item.id}/mark-rented`,{method:"POST",body:{}});await loadAccount();await loadListings();}catch(e){alert(e.message);}};
+        row.append(done);
+      }
+      if(item.status==="active"||item.status==="suspended"){
+        const remove=document.createElement("button");remove.className="outline";remove.type="button";remove.textContent=t("বিজ্ঞাপন সরান","Remove listing");
+        remove.onclick=async()=>{if(!confirm(t("এই বিজ্ঞাপনটি স্থায়ীভাবে সরাবেন? কোনো টাকা লাগবে না।","Remove this listing permanently? No fee will be charged.")))return;try{await apiCall(`/api/me/listings/${item.id}`,{method:"DELETE"});await loadAccount();await loadListings();}catch(e){alert(e.message);}};
+        row.append(remove);
+      }
+      panel.append(row);
+    }
+    if(!mine.listings?.length)panel.append(document.createTextNode(t("আপনার কোনো বিজ্ঞাপন নেই।","You have no listings yet.")));
+    const deleteAccount=document.createElement("button");deleteAccount.className="outline";deleteAccount.type="button";deleteAccount.textContent=t("আমার অ্যাকাউন্ট স্থায়ীভাবে মুছুন","Delete my account");
+    deleteAccount.onclick=async()=>{if(!confirm(t("অ্যাকাউন্ট মুছলে আপনার বিজ্ঞাপন সরানো হবে এবং প্রবেশ বন্ধ হবে। কিছু আর্থিক রেকর্ড আইনগত কারণে রাখা হতে পারে। চালিয়ে যাবেন?","Deleting your account disables access and removes your listings. Some financial records may be retained where legally required. Continue?")))return;try{await apiCall("/api/me",{method:"DELETE"});if(auth)await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js").then(m=>m.signOut(auth));currentUser=null;idToken=null;await loadAccount();await loadListings();alert(t("অ্যাকাউন্ট মুছে ফেলার অনুরোধ সম্পন্ন হয়েছে।","Account deletion completed."));}catch(e){alert(e.message);}};
+    panel.append(deleteAccount);
+  } catch(e) { panel.textContent=e.message; }
+}
+''' + s[b:]
+  p.write_text(s)
+for p in root.rglob("index.html"):
+ if p.parent.name=="web":
+  s=p.read_text()
+  s=s.replace("Firebase Web App registration and an authorized domain are required to enable phone OTP.","Enable Firebase Phone Authentication and authorize this website's domain to use phone OTP.")
+  s=s.replace("OTP সেবা চালু করতে Firebase Web App নিবন্ধন ও অনুমোদিত ডোমেইন সেট করতে হবে।","OTP চালু করতে Firebase Phone Authentication ও এই ওয়েবসাইটের অনুমোদিত ডোমেইন সেট করতে হবে।")
+  p.write_text(s)
+
 for p in root.rglob("OWNER_SUPER_ADMIN_STATUS_BN.txt"):
  p.write_text("""BASHA LAGBE — Super Admin নিরাপত্তা অবস্থা (২১ ডিসেম্বর ২০২৬)
 
@@ -97,6 +157,21 @@ for p in root.rglob("OWNER_SUPER_ADMIN_STATUS_BN.txt"):
 - Production API/DB deploy করে real Firebase OTP এবং Super Admin login বাস্তব ফোনে পরীক্ষা করতে হবে।
 - CI Debug APK build production signed AAB বা real-device QA নয়।
 """)
+
+
+for p in root.rglob("server/test/source-guards.test.js"):
+ s=p.read_text()
+ if "Web UI exposes authenticated contact and account removal" not in s:
+  s=s.replace('const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");','const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");\\nconst webSource = fs.readFileSync(path.join(__dirname, "../../web/app.js"), "utf8");')
+  s+='''\\ntest("Web UI exposes authenticated contact and account removal", () => {
+  assert.match(webSource, /api\\/listings\\/\\$\\{item\\.id\\}\\/contact/);
+  assert.match(webSource, /api\\/me\\/listings\\/\\$\\{item\\.id\\}/);
+  assert.match(webSource, /apiCall\\("\\/api\\/me",\\{method:"DELETE"\\}\\)/);
+  assert.match(webSource, /View contact number/);
+  assert.match(webSource, /Delete my account/);
+});
+'''
+  p.write_text(s)
 
 for p in root.rglob("server/test/source-guards.test.js"):
  s=p.read_text()
