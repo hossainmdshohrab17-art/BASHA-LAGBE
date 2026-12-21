@@ -85,6 +85,7 @@ for p in root.rglob("render.yaml"):
 for p in root.rglob("app.js"):
  if p.parent.name == "web":
   s=p.read_text()
+  if "View contact number" in s and "Delete my account" in s: continue
   s=s.replace("Firebase Web App এখনো নিবন্ধন করা হয়নি। OTP চালু করতে Firebase Console-এ Web App যোগ করে web/config.js-এর appId বসাতে হবে।","Firebase Phone Auth বা অনুমোদিত ডোমেইন প্রস্তুত নয়। Firebase Console-এর Phone provider ও authorized domain যাচাই করুন।")
   s=s.replace("Firebase Web App is not registered yet. Add a Web App in Firebase Console and set its appId in web/config.js to enable OTP.","Firebase Phone Auth or this domain is not configured yet. Check the Phone provider and authorized domains in Firebase Console.")
   a=s.index("function renderListing(item){")
