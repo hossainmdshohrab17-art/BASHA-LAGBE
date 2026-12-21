@@ -1,4 +1,4 @@
-name: Apply current Super Admin source policy
+name: Apply current Super Admin and Firebase source policy
 
 on:
   push:
@@ -9,13 +9,13 @@ permissions:
   contents: write
 
 jobs:
-  patch-server-archive:
+  patch-source-archives:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: true
-      - name: Patch the verified server source archive
+      - name: Correct archived Firebase project and Super Admin policy
         shell: bash
         run: |
           set -euo pipefail
@@ -26,21 +26,50 @@ jobs:
           python3 - "$tmp" <<'PY'
           from pathlib import Path
           import sys
+
           root = Path(sys.argv[1])
+          old_id = "basha-4a10b"
+          new_id = "basha-lagbe-6c3ab"
+
+          # Apply the owner-confirmed Firebase project consistently to every
+          # UTF-8 source/config/test file carried by the server archive.
+          changed = []
+          for p in root.rglob("*"):
+              if not p.is_file():
+                  continue
+              try:
+                  data = p.read_bytes()
+                  source = data.decode("utf-8")
+              except (UnicodeDecodeError, OSError):
+                  continue
+              if old_id in source:
+                  p.write_text(source.replace(old_id, new_id), encoding="utf-8")
+                  changed.append(str(p.relative_to(root)))
+          if not changed:
+              raise SystemExit("No legacy Firebase project references found in server.zip; refusing a blind commit.")
+          print("Replaced legacy Firebase project references in:")
+          print("\\n".join(changed))
+
           app = root / "server/src/app.js"
           tests = root / "server/test/source-guards.test.js"
           if not app.is_file() or not tests.is_file():
               raise SystemExit("Expected server source paths were not found; archive left unchanged.")
+
           source = app.read_text(encoding="utf-8")
           old_api = 's.json({ isSuperAdmin: Boolean(ownerUid) && q.user.firebase_uid === ownerUid, biometricRequired: true });'
           new_api = 's.json({ isSuperAdmin: Boolean(ownerUid) && q.user.firebase_uid === ownerUid });'
-          if old_api not in source:
-              raise SystemExit("Expected obsolete biometricRequired API field not found; archive left unchanged.")
-          app.write_text(source.replace(old_api, new_api, 1), encoding="utf-8")
+          if old_api in source:
+              source = source.replace(old_api, new_api, 1)
+              app.write_text(source, encoding="utf-8")
+          elif "biometricRequired: true" in source:
+              raise SystemExit("Unexpected biometricRequired API shape; archive left unchanged.")
+
           test_source = tests.read_text(encoding="utf-8")
-          start = test_source.index('test("Android Super Admin entry requires owner-only app fingerprint registration backed by Android Keystore"')
-          end = test_source.index('\n\n\ntest(', start)
-          replacement = '''test("Super Admin entry uses server-side owner UID and does not require biometrics", () => {
+          old_test = 'test("Android Super Admin entry requires owner-only app fingerprint registration backed by Android Keystore"'
+          if old_test in test_source:
+              start = test_source.index(old_test)
+              end = test_source.index("\\n\\n\\ntest(", start)
+              replacement = '''test("Super Admin entry uses server-side owner UID and does not require biometrics", () => {
             assert.match(androidSource, /\\/api\\/super-admin\\/access/);
             assert.match(androidSource, /data\\.optBoolean\\("isSuperAdmin", false\\)/);
             assert.doesNotMatch(androidSource, /BiometricManager|BiometricPrompt|AndroidKeyStore|authenticateOwnerWithFingerprint/);
@@ -48,7 +77,20 @@ jobs:
             assert.match(appSource, /SUPER_ADMIN_FIREBASE_UID/);
             assert.match(appSource, /req\\.user\\.firebase_uid !== ownerUid/);
           });'''
-          tests.write_text(test_source[:start] + replacement + test_source[end:], encoding="utf-8")
+              test_source = test_source[:start] + replacement + test_source[end:]
+              tests.write_text(test_source, encoding="utf-8")
+
+          leftovers = []
+          for p in root.rglob("*"):
+              if p.is_file():
+                  try:
+                      if old_id in p.read_text(encoding="utf-8"):
+                          leftovers.append(str(p.relative_to(root)))
+                  except (UnicodeDecodeError, OSError):
+                      pass
+          if leftovers:
+              raise SystemExit("Legacy Firebase project ID remains: " + ", ".join(leftovers))
+          print("Verified: no basha-4a10b references remain in server.zip source files.")
           PY
           rm -f server.zip
           (cd "$tmp" && zip -qr "$GITHUB_WORKSPACE/server.zip" .)
@@ -60,5 +102,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add server.zip
-          git commit -m "Align Super Admin source guard with password-only policy"
+          git commit -m "Remove legacy Firebase project from source archive"
           git push origin HEAD:main
