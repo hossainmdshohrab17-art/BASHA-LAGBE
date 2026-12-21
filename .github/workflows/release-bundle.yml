@@ -112,7 +112,7 @@ jobs:
           echo "Production API, AdMob configuration, and signing keystore verified."
 
       - name: Build release AAB
-        run: gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -PAPI_BASE_URL="$API_BASE_URL" -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" :app:bundleRelease
+        run: gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" :app:bundleRelease
 
       - name: Verify and upload AAB
         uses: actions/upload-artifact@v4
