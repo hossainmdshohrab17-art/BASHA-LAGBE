@@ -163,7 +163,7 @@ for p in root.rglob("OWNER_SUPER_ADMIN_STATUS_BN.txt"):
 for p in root.rglob("server/test/source-guards.test.js"):
  s=p.read_text()
  if "const webSource =" not in s:
-  needle='const adminSource = fs.readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");'
+  needle='const dbSource = fs.readFileSync(path.join(__dirname, "../src/db.js"), "utf8");'
   s=s.replace(needle, needle + chr(10) + 'const webSource = fs.readFileSync(path.join(__dirname, "../../web/app.js"), "utf8");')
  if "Web UI exposes authenticated contact and account removal" not in s:
   s+=chr(10)+'''test("Web UI exposes authenticated contact and account removal", () => {
