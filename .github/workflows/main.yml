@@ -48,6 +48,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/server-source/app"
           test -d "$ANDROID_MODULE_DIR/src" || { echo "ERROR: Android module src directory missing"; exit 1; }
           cp -r "$ANDROID_MODULE_DIR/src" "$RUNNER_TEMP/server-source/app/"
+          # Remove legacy biometric permissions: Super Admin is phone + password only.
+          python3 - "$RUNNER_TEMP/server-source/app/src/main/AndroidManifest.xml" <<'PY'
+          from pathlib import Path
+          import re, sys
+          p = Path(sys.argv[1])
+          source = p.read_text(encoding="utf-8")
+          source, _ = re.subn(r'^\\s*<uses-permission android:name="android\\.permission\\.USE_(?:BIOMETRIC|FINGERPRINT)"\\s*/>\\s*\\n?', '', source, flags=re.M)
+          if "android.permission.USE_BIOMETRIC" in source or "android.permission.USE_FINGERPRINT" in source:
+              raise SystemExit("Biometric permission remains in Android manifest")
+          p.write_text(source, encoding="utf-8")
+          print("Password-only policy verified: no biometric manifest permissions.")
+          PY
           if [ -f "$ANDROID_MODULE_DIR/build.gradle.kts" ]; then
             cp "$ANDROID_MODULE_DIR/build.gradle.kts" "$RUNNER_TEMP/server-source/app/"
           elif [ -f "$ANDROID_MODULE_DIR/build.gradle" ]; then
@@ -116,6 +128,18 @@ jobs:
           mkdir -p app
           cp "$MODULE_DIR/build.gradle.kts" app/build.gradle.kts 2>/dev/null || cp "$MODULE_DIR/build.gradle" app/build.gradle
           cp -r "$MODULE_DIR/src" app/
+          # Remove legacy biometric permissions from the APK source before compilation.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("app/src/main/AndroidManifest.xml")
+          source = p.read_text(encoding="utf-8")
+          source, _ = re.subn(r'^\\s*<uses-permission android:name="android\\.permission\\.USE_(?:BIOMETRIC|FINGERPRINT)"\\s*/>\\s*\\n?', '', source, flags=re.M)
+          if "android.permission.USE_BIOMETRIC" in source or "android.permission.USE_FINGERPRINT" in source:
+              raise SystemExit("ERROR: biometric permission remains in Android manifest")
+          p.write_text(source, encoding="utf-8")
+          print("Android manifest verified: no biometric permissions.")
+          PY
           # Google Mobile Ads SDK 25.5.0 requires Android API 24 or newer.
           python3 - <<'PY'
           from pathlib import Path
