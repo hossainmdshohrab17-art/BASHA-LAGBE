@@ -35,3 +35,11 @@
 - এসবের কোনোটির secret/password GitHub বা chat-এ commit করা যাবে না।
 
 **সততা নোট:** এই নথির আপডেট কেবল পরিকল্পনা ও অবস্থা পরিষ্কার করে। ZIP archive-এর source code এখনো সংশোধন/commit হয়েছে বা Android build সম্পন্ন হয়েছে—এমন দাবি নয়।
+
+
+## ২১ ডিসেম্বর ২০২৬ — Super Admin নীতি সংশোধন
+- Android Super Admin-এর পুরোনো biometric বাধ্যবাধকতা source archive-এর backend access response থেকে সরানো হয়েছে।
+- পুরোনো biometric-ভিত্তিক source-guard test-কে password-only/non-biometric নীতির সঙ্গে সামঞ্জস্য করা হয়েছে।
+- সংশোধিত server.zip commit: 9c89e2731db73217c0ad1cd4229dad187fcb6d8c
+- সতর্কতা: Super Admin-এর অতিরিক্ত মোবাইল নম্বর + পাসওয়ার্ড যাচাই এখনো Android/API-তে সম্পূর্ণ বাস্তবায়িত ও যাচাইকৃত নয়; বর্তমান access guard Firebase owner UID-নির্ভর। তাই এই সংশোধনকে সম্পূর্ণ Super Admin login হিসেবে গণ্য করা যাবে না।
+- নতুন source-সহ Android CI পুনরায় চালানো প্রয়োজন; পুরোনো run আগের commit checkout করেছিল এবং তার biometric assertion failure এখনো বর্তমান source-পরীক্ষার ফল নয়।
