@@ -81,6 +81,23 @@ for p in root.rglob("render.yaml"):
   s=s.replace("      - key: SUPER_ADMIN_FIREBASE_UID" + chr(10) + "        sync: false", "      - key: SUPER_ADMIN_FIREBASE_UID" + chr(10) + "        sync: false" + chr(10) + "      - key: ADMIN_PHONE" + chr(10) + "        sync: false")
   p.write_text(s)
 
+for p in root.rglob("OWNER_SUPER_ADMIN_STATUS_BN.txt"):
+ p.write_text("""BASHA LAGBE — Super Admin নিরাপত্তা অবস্থা (২১ ডিসেম্বর ২০২৬)
+
+- Super Admin account নির্ধারিত হয় server-side SUPER_ADMIN_FIREBASE_UID এবং ADMIN_PHONE দিয়ে।
+- Android-এ Firebase verified phone login-এর পর Super Admin password dialog দেখায়।
+- Backend bcrypt hash দিয়ে password যাচাই করে; password বা phone client body থেকে বিশ্বাস করে না।
+- সফল login-এ ১৫ মিনিটের signed JWT session দেয়; dashboard/notifications route-এ session header বাধ্যতামূলক।
+- প্রতি ১৫ মিনিটে সর্বোচ্চ ৫ login attempt; সফল login audit_logs-এ সংরক্ষিত হয়।
+- Android session token শুধু app process memory-তে থাকে; explicit sign-out-এ মুছে যায়।
+- Fingerprint, Face Unlock বা অন্য biometric gate নেই।
+
+লাইভ করার আগে:
+- Render secrets-এ প্রকৃত Firebase owner UID, E.164 ADMIN_PHONE, bcrypt ADMIN_PASSWORD_HASH, JWT_SECRET ও Firebase Admin service account নিরাপদে configure করতে হবে।
+- Production API/DB deploy করে real Firebase OTP এবং Super Admin login বাস্তব ফোনে পরীক্ষা করতে হবে।
+- CI Debug APK build production signed AAB বা real-device QA নয়।
+""")
+
 for p in root.rglob("server/test/source-guards.test.js"):
  s=p.read_text()
  if "Super Admin password login is bound" not in s:
