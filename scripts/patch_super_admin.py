@@ -22,6 +22,7 @@ app.post("/api/super-admin/login", userAuth, rateLimit({ windowMs: 900000, limit
   const passwordMatches = await checkAdminPassword(input.data.password);
   if (!ownerUid || !ownerPhone || !process.env.JWT_SECRET || q.user.firebase_uid !== ownerUid || q.user.phone_e164 !== ownerPhone || !passwordMatches)
     return s.status(401).json({ error: "Invalid Super Admin credentials" });
+  await pool.query("INSERT INTO audit_logs(actor_type,actor_id,action,details) VALUES('super_admin',$1,'login_success',$2)", [q.user.id, JSON.stringify({ method: "verified_phone_and_password", sessionMinutes: 15 })]);
   s.json({ token: signSuperAdminToken(ownerUid), expiresIn: "15m" });
 }));
 '''
@@ -68,6 +69,11 @@ for p in root.rglob("MainActivity.kt"):
 
 '''
   s=s.replace("    private fun showSuperAdminDashboard() {",fn+"    private fun showSuperAdminDashboard() {")
+  dash_start=s.index("    private fun showSuperAdminDashboard() {")
+  dash_end=s.index("    private fun showIdentity()",dash_start)
+  block=s[dash_start:dash_end]
+  block=block.replace('        button(bn("হোম", "Home")) { showHome() }','        button(bn("Super Admin লগআউট", "Super Admin sign out")) { superAdminSessionToken = null; showHome() }\\n        button(bn("হোম", "Home")) { showHome() }',1)
+  s=s[:dash_start]+block+s[dash_end:]
   p.write_text(s)
 for p in root.rglob("render.yaml"):
  s=p.read_text()
@@ -84,6 +90,8 @@ for p in root.rglob("server/test/source-guards.test.js"):
   assert.match(appSource, /verifySuperAdminToken/);
   assert.match(androidSource, /promptSuperAdminPassword/);
   assert.match(androidSource, /X-Super-Admin-Token/);
+  assert.match(appSource, /login_success/);
+  assert.match(androidSource, /Super Admin sign out/);
 });
 '''
   p.write_text(s)
