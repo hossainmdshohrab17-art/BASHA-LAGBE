@@ -36,6 +36,8 @@ services:
         sync: false
       - key: SUPER_ADMIN_FIREBASE_UID
         sync: false
+      - key: ADMIN_PHONE
+        sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD_HASH
