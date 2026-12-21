@@ -132,9 +132,17 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add server.zip app\(2\).zip app.zip app_fixed.zip web.zip scripts.zip 2>/dev/null || true
+          # Never let this automation write directly to the production branch.
+          if [[ "${GITHUB_REF_NAME}" == "main" ]]; then
+            echo "Source archive automation is disabled on main; use a reviewed pull request."
+            exit 0
+          fi
+          git add -- "server.zip" "app(2).zip" "app.zip" "app_fixed.zip" "web.zip" "scripts.zip" 2>/dev/null || true
           git add -u
-          git diff --cached --quiet && { echo "No source archive changes detected."; exit 1; }
-          git commit -m "Remove legacy Firebase project from source archives"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          if git diff --cached --quiet; then
+            echo "No source archive changes detected; nothing to commit."
+            exit 0
+          fi
+          git commit -m "Synchronize verified Firebase and Super Admin source policy"
+          # Push only to the branch that triggered this workflow, never to main.
+          git push origin "HEAD:${GITHUB_REF_NAME}"
