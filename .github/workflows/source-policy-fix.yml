@@ -113,6 +113,7 @@ jobs:
               raise SystemExit("Legacy Firebase ID remains: " + ", ".join(leftovers))
           print("Verified: no basha-4a10b references remain in extracted archives.")
           PY
+          python3 scripts/patch_super_admin.py "$tmp"
           for archive in "${archives[@]}"; do
             dir="$tmp/${archive%.zip}"
             rm -f "$archive"
