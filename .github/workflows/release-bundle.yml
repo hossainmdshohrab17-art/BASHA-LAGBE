@@ -125,17 +125,27 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           [[ "$API_BASE_URL" == https://* ]] || { echo "A production HTTPS API_BASE_URL secret is required"; exit 1; }
           [[ -n "$ADMOB_APP_ID" && -n "$ADMOB_BANNER_AD_UNIT_ID" && -n "$ADMOB_NATIVE_AD_UNIT_ID" ]] || { echo "Release bundle skipped: real AdMob App ID, banner unit ID, and native unit ID are required"; exit 1; }
           [[ "$ADMOB_APP_ID" != *YOUR_* && "$ADMOB_BANNER_AD_UNIT_ID" != *YOUR_* && "$ADMOB_NATIVE_AD_UNIT_ID" != *YOUR_* ]] || { echo "Placeholder AdMob IDs are not allowed"; exit 1; }
-          [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" ]] || { echo "Android signing keystore secrets are required for a signed release"; exit 1; }
+          HEALTH_URL="${API_BASE_URL%/}/health"
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 5 --max-time 90 "$HEALTH_URL"
+          echo
+          [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]] || { echo "Android keystore, store password, key alias, and key password secrets are required for a signed release"; exit 1; }
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bashalagbe-release.keystore"
-          keytool -list -keystore "$RUNNER_TEMP/bashalagbe-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
-          echo "Production API, AdMob configuration, and signing keystore verified."
+          keytool -list -keystore "$RUNNER_TEMP/bashalagbe-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "Production API health, AdMob configuration, and signing keystore identity verified."
 
       - name: Build release AAB
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/bashalagbe-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" :app:bundleRelease
 
       - name: Verify and upload AAB
