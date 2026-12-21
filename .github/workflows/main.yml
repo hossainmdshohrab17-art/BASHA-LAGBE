@@ -236,7 +236,7 @@ jobs:
       - name: Build debug APK
         run: |
           echo "Debug build uses the official Google demo App ID and test ad units from app/build.gradle.kts."
-          gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -p "$GITHUB_WORKSPACE" app:assembleDebug
+          gradle --no-daemon -PAPI_BASE_URL=https://bashalagbe-api-6az9.onrender.com -p "$GITHUB_WORKSPACE" app:assembleDebug
 
       - name: Verify APK
         run: |
