@@ -104,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$API_BASE_URL" == https://* ]] || { echo "A production HTTPS API_BASE_URL secret is required"; exit 1; }
-          [[ -n "$ADMOB_APP_ID" && -n "$ADMOB_BANNER_AD_UNIT_ID" && -n "$ADMOB_NATIVE_AD_UNIT_ID" ]] || { echo "Real AdMob IDs are required"; exit 1; }
+          [[ -n "$ADMOB_APP_ID" && -n "$ADMOB_BANNER_AD_UNIT_ID" && -n "$ADMOB_NATIVE_AD_UNIT_ID" ]] || { echo "Release bundle skipped: real AdMob App ID, banner unit ID, and native unit ID are required"; exit 1; }
           [[ "$ADMOB_APP_ID" != *YOUR_* && "$ADMOB_BANNER_AD_UNIT_ID" != *YOUR_* && "$ADMOB_NATIVE_AD_UNIT_ID" != *YOUR_* ]] || { echo "Placeholder AdMob IDs are not allowed"; exit 1; }
           [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" ]] || { echo "Android signing keystore secrets are required for a signed release"; exit 1; }
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bashalagbe-release.keystore"
