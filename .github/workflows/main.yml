@@ -68,7 +68,7 @@ jobs:
           unzip -tq scripts.zip
           unzip -oq scripts.zip -d "$RUNNER_TEMP/server-source"
           mkdir -p "$RUNNER_TEMP/server-source/.github/workflows"
-          cp .github/workflows/main.yml "$RUNNER_TEMP/server-source/.github/workflows/ci.yml"
+          cp .github/workflows/release-bundle.yml "$RUNNER_TEMP/server-source/.github/workflows/ci.yml"
           PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
           test -n "$PACKAGE_JSON" || { echo "ERROR: server package.json not found"; exit 1; }
           SERVER_DIR="$(dirname "$PACKAGE_JSON")"
