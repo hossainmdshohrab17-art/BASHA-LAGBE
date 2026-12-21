@@ -20,6 +20,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify source archives and run backend tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "server.zip" || { echo "ERROR: server.zip is missing"; exit 1; }
+          test -f "app(2).zip" || test -f "app.zip" || test -f "app_fixed.zip"
+          unzip -tq server.zip
+          APP_ARCHIVE=""
+          for candidate in "app(2).zip" "app.zip" "app_fixed.zip"; do
+            if [ -f "$candidate" ]; then APP_ARCHIVE="$candidate"; break; fi
+          done
+          unzip -tq "$APP_ARCHIVE"
+          mkdir -p "$RUNNER_TEMP/server-source"
+          unzip -oq server.zip -d "$RUNNER_TEMP/server-source"
+          PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
+          test -n "$PACKAGE_JSON" || { echo "ERROR: server package.json not found"; exit 1; }
+          SERVER_DIR="$(dirname "$PACKAGE_JSON")"
+          node - "$PACKAGE_JSON" <<'NODE'
+          const fs = require("fs");
+          const pkg = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          if (!pkg.scripts || !pkg.scripts.check) {
+            throw new Error("server package.json must define a check script");
+          }
+          console.log("Backend check script found.");
+          NODE
+          npm run check --prefix "$SERVER_DIR"
+
       - name: Prepare Android project
         shell: bash
         run: |
