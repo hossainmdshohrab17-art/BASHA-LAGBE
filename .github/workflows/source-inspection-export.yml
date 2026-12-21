@@ -4,6 +4,13 @@ on:
   push:
     paths:
       - ".github/workflows/source-inspection-export.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app(2).zip"
+      - "app.zip"
+      - "app_fixed.zip"
+      - ".github/workflows/source-inspection-export.yml"
   workflow_dispatch:
 
 permissions:
@@ -46,6 +53,9 @@ jobs:
             echo
             echo "=== Biometric-specific source file paths (no source lines or secret values) ==="
             grep -RilE 'BiometricPrompt|BiometricManager|USE_BIOMETRIC|USE_FINGERPRINT|androidx.biometric' "$RUNNER_TEMP/source-export/android" --include='*.java' --include='*.kt' --include='*.xml' || true
+            echo
+            echo "=== Direct biometric API references in app-owned source (line numbers only) ==="
+            grep -RinE 'BiometricPrompt|BiometricManager|FingerprintManager|USE_BIOMETRIC|USE_FINGERPRINT|androidx\.biometric' "$RUNNER_TEMP/source-export/android" --include='*.java' --include='*.kt' --include='*.xml' || true
           } > "$REPORT"
           echo "Extracted source files and generated a credential-redacted inspection report."
       - uses: actions/upload-artifact@v4
