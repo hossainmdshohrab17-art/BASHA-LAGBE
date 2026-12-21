@@ -1,10 +1,15 @@
-বাসা লাগবে — Play Store প্রস্তুতির অবস্থা
+বাসা লাগবে — Play Store প্রস্তুতির অবস্থা (২১ ডিসেম্বর ২০২৬)
 
-Source update: 1.5.3 / versionCode 18 (working source only).
-Backend checks: 26/26 PASS.
-Play Store listing description: draft added; not submitted.
-Android APK/AAB from this updated source: NOT BUILT in this environment.
-Live backend/payment/NID verification/notifications: NOT READY.
-Release signing key, production API URL, support/privacy URLs, Play Console declarations and submission: NOT DONE.
+Project: BASHA LAGBE
+Android package: com.bashalagbe.app
+Minimum SDK: 24
 
-Status: NOT READY for Play Store publication.
+বর্তমান অবস্থা:
+- Store listing description: খসড়া আছে; Play Console-এ জমা হয়নি।
+- App icon/feature graphic/বাস্তব screenshots: final verification বাকি।
+- Android Build CI: source-guard failure; Debug APK build সম্পন্ন হয়নি।
+- Release Bundle CI: production API URL, real AdMob IDs ও signing keystore configuration অনুপস্থিত; signed AAB তৈরি হয়নি।
+- Firebase/Render production service, privacy policy URL, support contact, Data safety ও account deletion details: প্রস্তুতি/যাচাই বাকি।
+- Super Admin-এর বর্তমান সিদ্ধান্ত: mobile number + password; biometric নয়। Source implementation update ও verification বাকি।
+
+Status: NOT READY for Play Store publication. কোনো payment না করেই source correction, tests, debug build এবং store materials প্রস্তুত করা সম্ভব; Play Console registration/payment ও production release credentials আলাদা ধাপ।
