@@ -5,6 +5,10 @@ on:
     paths:
       - ".github/workflows/source-policy-fix.yml"
 
+concurrency:
+  group: basha-lagbe-source-policy
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -130,4 +134,5 @@ jobs:
           git add -u
           git diff --cached --quiet && { echo "No source archive changes detected."; exit 1; }
           git commit -m "Remove legacy Firebase project from source archives"
+          git pull --rebase origin main
           git push origin HEAD:main
