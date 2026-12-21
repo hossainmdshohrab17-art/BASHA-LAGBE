@@ -165,6 +165,9 @@ for p in root.rglob("server/test/source-guards.test.js"):
  if "const webSource =" not in s:
   pos=s.index("test(")
   s=s[:pos] + 'const webSource = fs.readFileSync(path.join(__dirname, "../../web/app.js"), "utf8");' + chr(10) + s[pos:]
+ test_needle='test("Web UI exposes authenticated contact and account removal", () => {'
+ if test_needle in s and 'const webSource = fs.readFileSync(path.join(__dirname, "../../web/app.js"), "utf8");' not in s[s.index(test_needle):s.index(test_needle)+250]:
+  s=s.replace(test_needle, test_needle + chr(10) + '  const webSource = fs.readFileSync(path.join(__dirname, "../../web/app.js"), "utf8");')
  if "Web UI exposes authenticated contact and account removal" not in s:
   s+=chr(10)+'''test("Web UI exposes authenticated contact and account removal", () => {
   assert.match(webSource, /api\\/listings\\/\\$\\{item\\.id\\}\\/contact/);
