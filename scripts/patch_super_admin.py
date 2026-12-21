@@ -281,3 +281,13 @@ for gradle_file in root.rglob("app/build.gradle.kts"):
     if placeholder in source:
         gradle_file.write_text(source.replace(placeholder, configured, 1), encoding="utf-8")
         print("Configured the verified Render API URL as the Android default in " + str(gradle_file.relative_to(root)))
+
+
+# Clear the in-memory Super Admin session whenever the Firebase account signs out.
+for activity in root.rglob("MainActivity.kt"):
+    source = activity.read_text(encoding="utf-8")
+    old_sign_out = 'button(bn("লগআউট", "Sign out")) { auth.signOut(); showHome() }'
+    new_sign_out = 'button(bn("লগআউট", "Sign out")) { superAdminSessionToken = null; auth.signOut(); showHome() }'
+    if old_sign_out in source:
+        activity.write_text(source.replace(old_sign_out, new_sign_out, 1), encoding="utf-8")
+        print("Cleared the in-memory Super Admin session on sign-out.")
