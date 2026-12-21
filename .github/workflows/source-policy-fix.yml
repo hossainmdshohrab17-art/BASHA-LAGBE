@@ -78,6 +78,28 @@ jobs:
           });'''
                   tests.write_text(test_source[:start] + replacement + test_source[end:], encoding="utf-8")
 
+          # Keep embedded Firebase configs aligned with the repository's verified root config.
+          canonical_firebase = Path.cwd() / "google-services.json"
+          if not canonical_firebase.is_file():
+              raise SystemExit("Root google-services.json is missing; refusing to rewrite archives.")
+          import shutil
+          firebase_copies = 0
+          for p in root.rglob("google-services.json"):
+              if p.resolve() != canonical_firebase.resolve() and p.parent.name == "app":
+                  shutil.copy2(canonical_firebase, p)
+                  firebase_copies += 1
+          canonical_web = root / "web" / "web" / "config.js"
+          if canonical_web.is_file():
+              web_copies = 0
+              for p in root.rglob("web" / Path("config.js")):
+                  if p.resolve() != canonical_web.resolve():
+                      shutil.copy2(canonical_web, p)
+                      web_copies += 1
+          else:
+              web_copies = 0
+          print(f"Synchronized {firebase_copies} embedded Android Firebase config(s) from the verified root config.")
+          print(f"Synchronized {web_copies} duplicate web Firebase config(s) from web.zip.")
+
           leftovers = []
           for p in root.rglob("*"):
               if p.is_file():
