@@ -1,34 +1,31 @@
-# BASHA-LAGBE 1.5.9 — সর্বশেষ সোর্স পরীক্ষা
+# BASHA LAGBE — CI ও সোর্স যাচাই প্রতিবেদন
 
-তারিখ: ১২ ডিসেম্বর ২০২৬
+**যাচাইয়ের তারিখ:** ২১ ডিসেম্বর ২০২৬  
+**GitHub repository:** `hossainmdshohrab17-art/BASHA-LAGBE`  
+**Commit:** `7de137da13df9cc78d6d9c8def903b8156c397ea`  
+**Workflow run:** `50853414811`
 
-## পরীক্ষার ফল
-`server/` ডিরেক্টরিতে `npm run check` চালানো হয়েছে।
-- Backend automated tests: ৫৮/৫৮ সফল, ০ ব্যর্থ।
-- Backend ও web JavaScript syntax: PASS।
-- Web HTML parse: PASS।
-- Android XML/Firebase package/logo validation: PASS।
-- Source ZIP integrity: PASS।
+## সফল পরীক্ষাগুলো
+- Backend automated tests: **71/71 PASS**, 0 failed, 0 skipped।
+- `server.zip`, Android source archive, `web.zip`, `scripts.zip` integrity checks: PASS।
+- Correct Firebase project ID `basha-lagbe-6c3ab`, project number `144436215125`, Android package `com.bashalagbe.app`: PASS।
+- Android Minimum SDK 24: PASS।
+- Java 17 ও Gradle 8.11.1 setup: PASS।
+- Android `:app:assembleDebug`: PASS; APK output file পাওয়া গেছে।
+- APK artifact upload: PASS; artifact name `BASHA-LAGBE-Android-APK`, size 11,877,126 bytes।
 
-## এই সংস্করণে যাচাই
-- নতুন বিজ্ঞাপন দেওয়া, খোঁজা, ভাড়া হলে বন্ধ করা ও নিজের বিজ্ঞাপন মুছে ফেলা ফ্রি; কোনো user fee নেই।
-- Global ISO country/currency code ও E.164 phone validation-এর source guard আছে।
-- ভাড়া হলে বিজ্ঞাপন active public list থেকে বাদ যায়; public contact আর প্রকাশ হয় না।
-- account phone অক্ষত থাকে এবং listing record private history-তে থাকে।
-- NID নিরাপদ workflow না থাকায় কোনো NID file collect/upload করা হয় না; identity verification ছাড়া listing publication আটকে থাকে।
+## এই ফলাফল কী প্রমাণ করে
+CI runner-এ backend tests সফল এবং Android debug APK compile করে GitHub Actions artifact হিসেবে সংরক্ষণ করা হয়েছে। এটি বাস্তব ফোনে install/run, production API connectivity, Firebase OTP, AdMob live serving বা Play Store release প্রমাণ করে না।
 
-## সীমাবদ্ধতা
-- Live Firebase OTP, production API/PostgreSQL, global country-by-country operation পরীক্ষা হয়নি।
-- AdMob SDK/App ID/ad units যুক্ত নয়; বিজ্ঞাপন-আয় চালু হয়নি।
-- UI বর্তমানে বাংলা ও English; পূর্ণ স্থানীয় ভাষা অনুবাদ বাকি।
-- NID secure upload/review/retention/deletion workflow নেই।
-- Super Admin production setup ও fingerprint recovery live-tested নয়।
-- Android APK/AAB compile এবং real-device QA করা হয়নি; এই পরিবেশে Android SDK/Gradle নেই।
-- এটি source QA; Play Store readiness-এর প্রমাণ নয়।
+## এখনো অসম্পন্ন
+- Render production web/API service ও PostgreSQL database live করা।
+- Production HTTPS `API_BASE_URL`, Firebase service account ও Phone Auth/OTP live configuration।
+- Real AdMob App ID এবং Banner/Native Ad Unit IDs; consent ও Google approval।
+- Android release keystore/signing secrets এবং signed AAB build।
+- Real-device QA, production security/privacy review, country-specific identity verification ও পূর্ণ localization।
+- Play Console payment/account verification, review ও publication।
 
-## সংস্করণ ১.৬.৩ — Super Admin ফিঙ্গারপ্রিন্ট নিবন্ধন
-- Super Admin প্রবেশের আগে অ্যাপের ভেতরে মালিকের ফিঙ্গারপ্রিন্ট নিবন্ধন প্রয়োজন।
-- Android BiometricPrompt + Android Keystore-এর per-use cryptographic key দিয়ে নিবন্ধন/প্রবেশ যাচাই হয়; ফিঙ্গারপ্রিন্টের ছবি বা টেমপ্লেট অ্যাপ সংরক্ষণ করে না।
-- সার্ভারের Super Admin UID অনুমোদন ছাড়া নিবন্ধন বাটন দেখায় না; সাধারণ ব্যবহারকারীর জন্য ফিঙ্গারপ্রিন্ট বাধ্যতামূলক নয়।
-- ফোনে নিবন্ধিত biometric পরিবর্তিত হলে Keystore key invalid হতে পারে; তখন মালিককে পুনরায় নিবন্ধন করতে হবে। নতুন ফোনে সার্ভার-মালিকানা যাচাইয়ের পর নতুন ডিভাইসে নিবন্ধন প্রয়োজন।
-- যাচাই: `npm run check` — ৬১টি পরীক্ষা পাস। Android APK build/device test এই পরিবেশে করা হয়নি।
+## পেমেন্টের নিয়ম
+ব্যবহারকারীর browsing, listing post, rented হলে বন্ধ করা বা নিজের listing delete করার জন্য কোনো fee নেই। Monetization পরিকল্পনা শুধু AdMob-নির্ভর; বাস্তব IDs ও approval না পাওয়া পর্যন্ত income active নয়।
+
+**সিদ্ধান্ত:** Source/CI ও debug APK build পরীক্ষায় PASS। Production-ready, monetization-ready বা Play Store-ready নয়।
