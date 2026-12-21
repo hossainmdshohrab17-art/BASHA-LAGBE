@@ -291,3 +291,28 @@ for activity in root.rglob("MainActivity.kt"):
     if old_sign_out in source:
         activity.write_text(source.replace(old_sign_out, new_sign_out, 1), encoding="utf-8")
         print("Cleared the in-memory Super Admin session on sign-out.")
+
+
+# Kotlin Gradle Plugin 2.3 requires the typed compilerOptions DSL; remove the
+# deprecated kotlinOptions block and set the JVM target with JvmTarget.JVM_17.
+for gradle_file in root.rglob("app/build.gradle.kts"):
+    source = gradle_file.read_text(encoding="utf-8")
+    source = re.sub(
+        r'(?m)^[ \t]*kotlinOptions\s*\{\s*jvmTarget\s*=\s*"17"\s*\}\s*\n?',
+        "",
+        source
+    )
+    marker = "// Never allow a release artifact"
+    if "jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17" not in source:
+        block = '''kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+'''
+        if marker not in source:
+            raise SystemExit("Could not find the top-level release-guard marker for Kotlin compilerOptions.")
+        source = source.replace(marker, block + marker, 1)
+    gradle_file.write_text(source, encoding="utf-8")
+    print("Configured Kotlin compilerOptions with JVM_17 in " + str(gradle_file.relative_to(root)))
