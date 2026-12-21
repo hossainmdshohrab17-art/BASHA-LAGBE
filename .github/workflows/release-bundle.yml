@@ -50,7 +50,7 @@ jobs:
           import re
           p = Path("app/src/main/AndroidManifest.xml")
           source = p.read_text(encoding="utf-8")
-          source, _ = re.subn(r'^\\s*<uses-permission android:name="android\\.permission\\.USE_(?:BIOMETRIC|FINGERPRINT)"\\s*/>\\s*\\n?', '', source, flags=re.M)
+          source = "\\n".join(line for line in source.splitlines() if "android.permission.USE_BIOMETRIC" not in line and "android.permission.USE_FINGERPRINT" not in line) + "\\n"
           if "android.permission.USE_BIOMETRIC" in source or "android.permission.USE_FINGERPRINT" in source:
               raise SystemExit("ERROR: biometric permission remains in Android manifest")
           p.write_text(source, encoding="utf-8")
