@@ -3,7 +3,9 @@ name: Apply current Super Admin and Firebase source policy
 on:
   push:
     paths:
-      - ".github/workflows/source-policy-fix.yml"\n      - "scripts/patch_super_admin.py"\n      - "render.yaml"
+      - ".github/workflows/source-policy-fix.yml"
+      - "scripts/patch_super_admin.py"
+      - "render.yaml"
 
 concurrency:
   group: basha-lagbe-source-policy
