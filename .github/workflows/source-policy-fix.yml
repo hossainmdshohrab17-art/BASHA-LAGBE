@@ -48,10 +48,11 @@ jobs:
               if old_id in source:
                   p.write_text(source.replace(old_id, new_id), encoding="utf-8")
                   changed.append(str(p.relative_to(root)))
-          if not changed:
-              raise SystemExit("No basha-4a10b references found in any extracted source archive.")
-          print("Replaced legacy Firebase project references in:")
-          print("\\n".join(changed))
+          if changed:
+              print("Replaced legacy Firebase project references in:")
+              print("\\n".join(changed))
+          else:
+              print("No legacy Firebase project references found; continuing with archive consistency checks.")
 
           # Update the server's Super Admin API and matching source guard if present.
           app_files = list(root.rglob("server/src/app.js"))
