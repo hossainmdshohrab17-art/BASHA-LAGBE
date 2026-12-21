@@ -1,0 +1,64 @@
+name: Apply current Super Admin source policy
+
+on:
+  push:
+    paths:
+      - ".github/workflows/source-policy-fix.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  patch-server-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Patch the verified server source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f server.zip
+          tmp="$RUNNER_TEMP/server-archive"
+          mkdir -p "$tmp"
+          unzip -oq server.zip -d "$tmp"
+          python3 - "$tmp" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          app = root / "server/src/app.js"
+          tests = root / "server/test/source-guards.test.js"
+          if not app.is_file() or not tests.is_file():
+              raise SystemExit("Expected server source paths were not found; archive left unchanged.")
+          source = app.read_text(encoding="utf-8")
+          old_api = 's.json({ isSuperAdmin: Boolean(ownerUid) && q.user.firebase_uid === ownerUid, biometricRequired: true });'
+          new_api = 's.json({ isSuperAdmin: Boolean(ownerUid) && q.user.firebase_uid === ownerUid });'
+          if old_api not in source:
+              raise SystemExit("Expected obsolete biometricRequired API field not found; archive left unchanged.")
+          app.write_text(source.replace(old_api, new_api, 1), encoding="utf-8")
+          test_source = tests.read_text(encoding="utf-8")
+          start = test_source.index('test("Android Super Admin entry requires owner-only app fingerprint registration backed by Android Keystore"')
+          end = test_source.index('\n\n\ntest(', start)
+          replacement = '''test("Super Admin entry uses server-side owner UID and does not require biometrics", () => {
+            assert.match(androidSource, /\\/api\\/super-admin\\/access/);
+            assert.match(androidSource, /data\\.optBoolean\\("isSuperAdmin", false\\)/);
+            assert.doesNotMatch(androidSource, /BiometricManager|BiometricPrompt|AndroidKeyStore|authenticateOwnerWithFingerprint/);
+            assert.doesNotMatch(appSource, /biometricRequired\\s*:\\s*true/);
+            assert.match(appSource, /SUPER_ADMIN_FIREBASE_UID/);
+            assert.match(appSource, /req\\.user\\.firebase_uid !== ownerUid/);
+          });'''
+          tests.write_text(test_source[:start] + replacement + test_source[end:], encoding="utf-8")
+          PY
+          rm -f server.zip
+          (cd "$tmp" && zip -qr "$GITHUB_WORKSPACE/server.zip" .)
+          unzip -tq server.zip
+      - name: Commit corrected source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add server.zip
+          git commit -m "Align Super Admin source guard with password-only policy"
+          git push origin HEAD:main
