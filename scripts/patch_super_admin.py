@@ -88,7 +88,7 @@ for p in root.rglob("app.js"):
   s=s.replace("Firebase Web App এখনো নিবন্ধন করা হয়নি। OTP চালু করতে Firebase Console-এ Web App যোগ করে web/config.js-এর appId বসাতে হবে।","Firebase Phone Auth বা অনুমোদিত ডোমেইন প্রস্তুত নয়। Firebase Console-এর Phone provider ও authorized domain যাচাই করুন।")
   s=s.replace("Firebase Web App is not registered yet. Add a Web App in Firebase Console and set its appId in web/config.js to enable OTP.","Firebase Phone Auth or this domain is not configured yet. Check the Phone provider and authorized domains in Firebase Console.")
   a=s.index("function renderListing(item){")
-  b=s.index(chr(10)+"async function loadAccount()",a)
+  b=s.index("async function loadAccount()",a)
   s=s[:a]+'''function renderListing(item) {
   const card=document.createElement("article"); card.className="listing-card";
   const title=document.createElement("h3"); title.textContent=item.title;
