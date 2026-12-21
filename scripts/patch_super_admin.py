@@ -72,7 +72,7 @@ for p in root.rglob("MainActivity.kt"):
 for p in root.rglob("render.yaml"):
  s=p.read_text()
  if "- key: ADMIN_PHONE" not in s:
-  s=s.replace("      - key: SUPER_ADMIN_FIREBASE_UID\\n        sync: false", "      - key: SUPER_ADMIN_FIREBASE_UID\\n        sync: false\\n      - key: ADMIN_PHONE\\n        sync: false")
+  s=s.replace("      - key: SUPER_ADMIN_FIREBASE_UID" + chr(10) + "        sync: false", "      - key: SUPER_ADMIN_FIREBASE_UID" + chr(10) + "        sync: false" + chr(10) + "      - key: ADMIN_PHONE" + chr(10) + "        sync: false")
   p.write_text(s)
 
 for p in root.rglob("server/test/source-guards.test.js"):
