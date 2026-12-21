@@ -1,29 +1,38 @@
 # বাসা লাগবে — BASHA LAGBE
 
-**পরিধি:** Global foundation | **বর্তমান UI ভাষা:** বাংলা ও English | **Android package:** `com.bashalagbe.app` | **Minimum SDK:** 24
+**প্রকল্প:** Android + web/API house-rental, mess-seat ও roommate listing service  
+**Android package:** `com.bashalagbe.app`  
+**Firebase:** `basha-lagbe-6c3ab`  
+**Minimum Android SDK:** 24  
+**বর্তমান UI ভাষা:** বাংলা ও English
 
-## বর্তমান পণ্যের নিয়ম
-- বিজ্ঞাপন দেওয়া, বাসা/রুম/রুমমেট খোঁজা, ভাড়া হলে বিজ্ঞাপন বন্ধ করা এবং নিজের বিজ্ঞাপন মুছে ফেলা—সবই সম্পূর্ণ ফ্রি। কোনো posting fee, rented fee, service charge বা subscription নেই।
-- পরিকল্পিত আয়ের উৎস Google AdMob; বাস্তব AdMob IDs, consent configuration, approval এবং live testing ছাড়া আয় চালু বলা যাবে না।
-- আন্তর্জাতিক E.164 ফোন নম্বর, ISO country code ও ISO currency code-এর ভিত্তি রয়েছে; বাস্তব বহু-দেশ QA বাকি।
-- Public listing feed-এ phone number প্রকাশ করা যাবে না; contact কেবল authenticated user-কে active listing-এর জন্য।
-- নিরাপদ private identity storage, consent, restricted review, audit, retention ও deletion ব্যবস্থা না থাকলে NID সংগ্রহ এবং সংশ্লিষ্ট publication fail-closed থাকবে।
-- Super Admin: শুধু নির্ধারিত mobile number + password; fingerprint/Face Unlock/biometric gate নয়। Admin permission server-side owner identity/UID দিয়ে enforce করতে হবে।
+## ব্যবহারকারীর জন্য নির্ধারিত নিয়ম
+- বাসা/রুম/রুমমেট খোঁজা, বিজ্ঞাপন দেওয়া, ভাড়া হলে বিজ্ঞাপন বন্ধ করা এবং নিজের বিজ্ঞাপন মুছে ফেলা—সবই ফ্রি। কোনো posting fee, rented fee, service charge বা subscription নেই।
+- পরিকল্পিত আয়ের উৎস Google AdMob। Debug build-এ Google-এর test/demo ad configuration ব্যবহৃত হয়; বাস্তব AdMob IDs, consent, Google approval এবং live testing ছাড়া বিজ্ঞাপন-আয় চালু বলা যাবে না।
+- Public listing feed-এ ফোন নম্বর প্রকাশ করা যাবে না; contact access authenticated user ও active listing-এর নিয়মে সীমাবদ্ধ।
+- পরিচয়পত্র private storage, consent, সীমিত admin review, audit, retention ও deletion ব্যবস্থা ছাড়া সংগ্রহ করা যাবে না। Production identity-verification provider ও country-by-country legal QA এখনো সম্পন্ন নয়।
+- Super Admin access server-side owner identity/UID দিয়ে সীমাবদ্ধ। Android app-এ biometric permission রাখা হয়নি; release security review ও real-device test বাকি।
 
-## Source ও CI সম্পর্কে
-- Android ও backend source বর্তমানে repository-র ZIP archive-এ রয়েছে।
-- সর্বশেষ যাচাইকৃত CI-তে Android Build source-guard ধাপে fingerprint requirement-এর কারণে ব্যর্থ; Android APK build ধাপে পৌঁছায়নি।
-- Release Bundle workflow-তে production API URL, real AdMob IDs এবং signing keystore secrets অনুপস্থিত; signed AAB তৈরি হয়নি।
-- ZIP-এর ভেতরের source ও tests পরিবর্তন/পুনরায় প্যাক না করা পর্যন্ত password-only Super Admin policy source-এ সম্পূর্ণ বাস্তবায়িত হয়েছে বলা যাবে না।
+## ২১ ডিসেম্বর ২০২৬ — যাচাইকৃত CI ফল
+GitHub Actions run `50853414811`, commit `7de137da13df9cc78d6d9c8def903b8156c397ea`:
+- Source archive integrity checks: PASS.
+- Backend automated tests: **71/71 PASS**, 0 failed.
+- Firebase project ID, project number ও Android package validation: PASS.
+- Android Minimum SDK 24 enforcement: PASS.
+- Android Gradle debug build (`:app:assembleDebug`): PASS.
+- APK file verification এবং GitHub Actions artifact upload: PASS.
+- Artifact: `BASHA-LAGBE-Android-APK` (প্রায় 11.9 MB); এটি debug APK, signed Play Store release নয়।
 
-## পেমেন্টের আগে করা সম্ভব
-- Source/test archive সংশোধন, backend automated tests, source validation এবং Android debug APK build/QA।
-- Play Store listing/privacy documentation প্রস্তুত করা।
-- Firebase/Render-এর free-tier configuration যতদূর সম্ভব প্রস্তুত করা।
+## এখনো পেমেন্ট/বাহ্যিক অনুমোদন ছাড়া নিশ্চিত করা যায়নি
+- Render-এ production API ও PostgreSQL live deployment এবং production HTTPS API URL।
+- Firebase Phone Auth/OTP এবং production service-account configuration live test।
+- বাস্তব AdMob App ID ও ad-unit IDs, consent flow verification, AdMob approval এবং revenue activation।
+- Release signing keystore এবং signed Android App Bundle (AAB)।
+- Play Console account fee/payment, Play Store review ও publication।
 
-## এখনও প্রয়োজন
-- Backend/API ও PostgreSQL deployment, Firebase Phone Auth/Admin configuration, private owner secrets, production HTTPS URL।
-- নিরাপদ identity verification ব্যবস্থা, পূর্ণ localization, notifications এবং real-device QA।
-- Release signing key/secrets, real AdMob IDs/approval, Play Console submission এবং store review।
+## আরও বাস্তব পরীক্ষার প্রয়োজন
+- APK বাস্তব Android ফোনে install/run, login/OTP, listing create/edit/delete, image upload, privacy এবং network-failure QA।
+- Production API/database security, backups, monitoring, rate limits এবং admin access review।
+- দেশভিত্তিক আইন, পরিচয় যাচাই, ভাষা, currency ও time-zone QA।
 
-**Status:** Source package; installable APK/AAB বা live production service নয়। Tests/build-এর সফল evidence ছাড়া production-ready বা Play Store-ready বলা যাবে না।
+**সঠিক অবস্থা:** Debug APK তৈরি ও CI artifact upload সফল; backend automated tests 71/71 পাস। কিন্তু production service, real AdMob monetization, signed AAB, real-device QA ও Play Store release এখনো সম্পন্ন নয়। তাই অ্যাপকে production-ready বা Play Store-ready বলা যাবে না।
