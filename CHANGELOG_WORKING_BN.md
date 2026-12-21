@@ -1,5 +1,8 @@
 # কাজের নোট — ১.৫.৭
 
+
+> **ঐতিহাসিক কাজের নোট — বর্তমান নীতির প্রমাণ নয়।** এই নথিতে পুরোনো TOTP/biometric, posting/rented fee, payment gateway এবং আগের test-count থাকতে পারে। বর্তমান নিয়মে browse/post/rented close/self-removal সম্পূর্ণ ফ্রি; Super Admin শুধু নিবন্ধিত মোবাইল নম্বর + পাসওয়ার্ড; আয়ের পরিকল্পিত উৎস AdMob। বর্তমান source archive-এ এসব পরিবর্তন প্রয়োগ ও CI-তে যাচাই বাকি। সর্বশেষ অবস্থা দেখুন: CURRENT_RULES_BN.md, OWNER_SUPER_ADMIN_SETUP_BN.md, DEPLOYMENT_BLOCKERS_BN.md এবং WORK_STATUS_BN.md।
+
 - GitHub Actions workflow-এ `pull_request` trigger যোগ করা হয়েছে।
 - Debug APK output না থাকলে CI এখন স্পষ্টভাবে fail করবে; artifact upload-এ missing output-ও fail করবে।
 - Android versionCode ২২ এবং versionName ১.৫.৭ করা হয়েছে।
