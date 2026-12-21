@@ -1,30 +1,35 @@
 # BASHA LAGBE — CI ও সোর্স যাচাই প্রতিবেদন
 
-**যাচাইয়ের তারিখ:** ২১ ডিসেম্বর ২০২৬  
-**GitHub repository:** `hossainmdshohrab17-art/BASHA-LAGBE`
+**তারিখ:** ২১ ডিসেম্বর ২০২৬  
+**Repository:** `hossainmdshohrab17-art/BASHA-LAGBE`
 
-## সর্বশেষ সোর্স policy workflow
-- Run: `50862711285` — PASS।
-- Archive update commit: `93ecf61`।
-- Source archive ZIP integrity checks: PASS।
-- Legacy Firebase ID `basha-4a10b` search: PASS (কোনো match নেই)।
-- Super Admin server-side owner UID + verified phone + bcrypt password flow, ১৫ মিনিটের JWT session, rate limit, login audit log, protected routes: source patch committed।
-- Android Super Admin password prompt, session header ও sign-out: source patch committed।
-- Root এবং bundled Render config-এ `ADMIN_PHONE` private env setting।
+## সর্বশেষ Source Policy
+- Run `50862910377`: PASS।
+- Archive commit `97ab25c`: server ও Android source archives-এ Super Admin password flow এবং status docs sync।
+- Legacy Firebase ID `basha-4a10b` archive audit-এ পাওয়া যায়নি।
+- ZIP integrity checks PASS।
 
-## আগের পূর্ণ Android CI
-- Run: `50862295012` — PASS।
-- Backend automated checks: PASS।
-- Android `:app:assembleDebug`: PASS।
-- APK verification ও artifact upload: PASS।
-- এই build latest archive commit `93ecf61`-এর আগের snapshot-এ চলেছে; তাই নতুন commit-এর পর build আবার যাচাই করতে হবে।
+## সর্বশেষ Android CI
+- Run `50862910284`: PASS।
+- Backend tests: **72/72 PASS**, 0 failed।
+- Android `:app:assembleDebug`: BUILD SUCCESSFUL।
+- APK verify ও upload: PASS।
+- Artifact ID `17465410893`; file size 13,230,796 bytes।
+- SHA-256: `cdcc9ab7b8d543508d3cb25c64c8aaa4d81c165388d492be90eec5abd7b52ec9`।
 
-## কী প্রমাণিত নয়
-- Real Firebase OTP/Admin service account setup ও production login।
-- Render API/PostgreSQL live deployment, production HTTPS URL।
-- Secure identity-document upload/review/retention/deletion।
+## Super Admin পরীক্ষায় অন্তর্ভুক্ত
+- Server-side Firebase owner UID এবং verified E.164 phone match।
+- bcrypt password verification; request body থেকে phone/role বিশ্বাস করা হয় না।
+- ১৫ মিনিটের JWT session; প্রতি ১৫ মিনিটে সর্বোচ্চ ৫ login attempt।
+- Protected overview/notifications routes, successful login audit log।
+- Android password prompt, session header, explicit sign-out; biometric gate নেই।
+
+## যা এখনো প্রমাণিত নয়
+- Firebase Phone OTP/Admin credentials এবং production login।
+- Render API/PostgreSQL live deployment ও HTTPS।
+- Secure identity-document storage/review/retention/deletion।
 - Real AdMob ad serving বা revenue।
 - Signed release AAB, Play Store approval/publication।
-- Real Android/iPhone device end-to-end QA।
+- Real Android/iPhone end-to-end QA।
 
-**সিদ্ধান্ত:** Source policy archive update PASS; পূর্ববর্তী Debug APK CI PASS। Latest archive commit-এর পর পুনরায় build এবং production/device verification ছাড়া production-ready বলা যাবে না। User browse/post/remove-এর জন্য কোনো fee নেই।
+**সিদ্ধান্ত:** Source policy এবং 72/72 automated tests PASS; Debug APK CI সফল। Production-ready বা Play Store-ready বলা যাবে না। User browse/post/remove সম্পূর্ণ ফ্রি।
