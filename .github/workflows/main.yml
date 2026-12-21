@@ -54,7 +54,7 @@ jobs:
           import re, sys
           p = Path(sys.argv[1])
           source = p.read_text(encoding="utf-8")
-          source = "\\n".join(line for line in source.splitlines() if "android.permission.USE_BIOMETRIC" not in line and "android.permission.USE_FINGERPRINT" not in line) + "\\n"
+          source = "\n".join(line for line in source.splitlines() if "android.permission.USE_BIOMETRIC" not in line and "android.permission.USE_FINGERPRINT" not in line) + "\n"
           if "android.permission.USE_BIOMETRIC" in source or "android.permission.USE_FINGERPRINT" in source:
               raise SystemExit("Biometric permission remains in Android manifest")
           p.write_text(source, encoding="utf-8")
@@ -83,7 +83,7 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
-          root = Path("$RUNNER_TEMP/server-source")
+          root = Path(__import__("os").environ["RUNNER_TEMP"]) / "server-source"
           expected_id = "basha-lagbe-6c3ab"
           expected_number = "144436215125"
           expected_package = "com.bashalagbe.app"
@@ -164,7 +164,7 @@ jobs:
           import re
           p = Path("app/src/main/AndroidManifest.xml")
           source = p.read_text(encoding="utf-8")
-          source = "\\n".join(line for line in source.splitlines() if "android.permission.USE_BIOMETRIC" not in line and "android.permission.USE_FINGERPRINT" not in line) + "\\n"
+          source = "\n".join(line for line in source.splitlines() if "android.permission.USE_BIOMETRIC" not in line and "android.permission.USE_FINGERPRINT" not in line) + "\n"
           if "android.permission.USE_BIOMETRIC" in source or "android.permission.USE_FINGERPRINT" in source:
               raise SystemExit("ERROR: biometric permission remains in Android manifest")
           p.write_text(source, encoding="utf-8")
