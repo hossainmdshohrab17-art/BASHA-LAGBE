@@ -1,5 +1,7 @@
 # বাসা লাগবে — প্রাথমিক কাজের অডিট ১.৬.৭ (১২ ডিসেম্বর ২০২৬)
 
+> **ঐতিহাসিক অডিট — বর্তমান নীতির জন্য ব্যবহার করবেন না।** এই নথির Super Admin biometric/Keystore, TOTP, posting/rented fee এবং পুরোনো deployment বক্তব্য পরবর্তী সিদ্ধান্তে superseded। বর্তমান নিয়ম: Super Admin শুধু নির্ধারিত মোবাইল নম্বর + পাসওয়ার্ড; browse/post/rented close/self-removal সম্পূর্ণ ফ্রি; আয়ের পরিকল্পিত উৎস AdMob। বাস্তব source archive এখনো password-only নীতিতে সংশোধিত ও CI-তে যাচাইকৃত নয়। বিস্তারিত: CURRENT_RULES_BN.md, OWNER_SUPER_ADMIN_SETUP_BN.md এবং DEPLOYMENT_BLOCKERS_BN.md।
+
 ## এই সংস্করণে রাখা হয়েছে
 - অ্যাপের সঠিক নাম `বাসা লাগবে`; Android package/applicationId `com.bashalagbe.app`।
 - Android launcher logo এবং blue/green brand palette।
