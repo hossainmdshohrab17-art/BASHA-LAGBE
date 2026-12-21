@@ -271,3 +271,13 @@ for gradle_file in root.rglob("app/build.gradle.kts"):
     if updated != source:
         gradle_file.write_text(updated, encoding="utf-8")
         print("Enforced minSdk 24 and Java/Kotlin JVM 17 in " + str(gradle_file.relative_to(root)))
+
+
+# Use the already-deployed public API URL for normal/debug app builds as well.
+for gradle_file in root.rglob("app/build.gradle.kts"):
+    source = gradle_file.read_text(encoding="utf-8")
+    placeholder = 'providers.gradleProperty("API_BASE_URL").orElse("https://YOUR-API.onrender.com")'
+    configured = 'providers.gradleProperty("API_BASE_URL").orElse("https://bashalagbe-api-6az9.onrender.com")'
+    if placeholder in source:
+        gradle_file.write_text(source.replace(placeholder, configured, 1), encoding="utf-8")
+        print("Configured the verified Render API URL as the Android default in " + str(gradle_file.relative_to(root)))
