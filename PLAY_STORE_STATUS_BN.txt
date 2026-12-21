@@ -2,14 +2,23 @@
 
 Project: BASHA LAGBE
 Android package: com.bashalagbe.app
+Firebase: basha-lagbe-6c3ab
 Minimum SDK: 24
 
-বর্তমান অবস্থা:
-- Store listing description: খসড়া আছে; Play Console-এ জমা হয়নি।
-- App icon/feature graphic/বাস্তব screenshots: final verification বাকি।
-- Android Build CI: source-guard failure; Debug APK build সম্পন্ন হয়নি।
-- Release Bundle CI: production API URL, real AdMob IDs ও signing keystore configuration অনুপস্থিত; signed AAB তৈরি হয়নি।
-- Firebase/Render production service, privacy policy URL, support contact, Data safety ও account deletion details: প্রস্তুতি/যাচাই বাকি।
-- Super Admin-এর বর্তমান সিদ্ধান্ত: mobile number + password; biometric নয়। Source implementation update ও verification বাকি।
+সর্বশেষ যাচাইকৃত অবস্থা:
+- Backend automated tests: 71/71 PASS।
+- Android Debug APK build: PASS।
+- APK verification এবং GitHub Actions artifact upload: PASS।
+- Artifact: BASHA-LAGBE-Android-APK; এটি Debug APK, signed release নয়।
+- পুরোনো Firebase ID basha-4a10b active config/source search-এ পাওয়া যায়নি।
 
-Status: NOT READY for Play Store publication. কোনো payment না করেই source correction, tests, debug build এবং store materials প্রস্তুত করা সম্ভব; Play Console registration/payment ও production release credentials আলাদা ধাপ।
+এখনো অসম্পন্ন:
+- Real Android device install/run ও end-to-end QA।
+- Production HTTPS API, Render backend ও PostgreSQL live deployment।
+- Firebase Phone Auth/Admin live configuration।
+- Real AdMob App ID/ad unit IDs, consent, approval ও live ad test।
+- Release keystore এবং signed Android App Bundle (AAB)।
+- Privacy policy URL, support contact, Data safety ও account deletion details-এর final review।
+- Play Console registration/payment, review ও publication।
+
+Status: NOT READY for Play Store publication. Debug APK build সফল হওয়া Play Store-ready হওয়ার প্রমাণ নয়।
