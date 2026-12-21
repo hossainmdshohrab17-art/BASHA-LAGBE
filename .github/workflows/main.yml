@@ -173,7 +173,8 @@ jobs:
           fi
 
       - name: Build debug APK
-        run: gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" -p "$GITHUB_WORKSPACE" app:assembleDebug
+        run: echo "Debug build uses the official Google demo App ID and test ad units from app/build.gradle.kts."
+gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -p "$GITHUB_WORKSPACE" app:assembleDebug
 
       - name: Verify APK
         run: |
