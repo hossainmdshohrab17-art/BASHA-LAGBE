@@ -38,6 +38,8 @@ jobs:
           test -n "$APP_ARCHIVE" || { echo "Android source archive not found"; exit 1; }
           mkdir -p "$RUNNER_TEMP/android-source"
           unzip -oq "$APP_ARCHIVE" -d "$RUNNER_TEMP/android-source"
+          # Apply the same password-only Super Admin source policy to the actual APK/AAB input.
+          python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           MANIFEST=$(find "$RUNNER_TEMP/android-source" -type f -path "*/src/main/AndroidManifest.xml" | head -n 1)
           test -n "$MANIFEST" || { echo "AndroidManifest.xml not found"; exit 1; }
           MODULE_DIR="$(dirname "$(dirname "$(dirname "$MANIFEST")")")"
