@@ -4,7 +4,7 @@ name: BASHA LAGBE Android Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -153,6 +153,8 @@ jobs:
           echo "Using Android source archive: $APP_ARCHIVE"
           mkdir -p "$RUNNER_TEMP/android-source"
           unzip -oq "$APP_ARCHIVE" -d "$RUNNER_TEMP/android-source"
+          # Apply the same password-only Super Admin source policy to the actual APK/AAB input.
+          python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
 
           MANIFEST=$(find "$RUNNER_TEMP/android-source" -type f -path "*/src/main/AndroidManifest.xml" | head -n 1)
 
@@ -197,6 +199,23 @@ jobs:
           else:
               print(f"minSdk 24 already set in {gradle_file}.")
           PY
+          # Keep Java and Kotlin compiler bytecode targets aligned on Java 17.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle.kts")
+          source = p.read_text(encoding="utf-8")
+          marker = "    defaultConfig {"
+          block = '''    compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+          }
+          '''
+          if "sourceCompatibility = JavaVersion.VERSION_17" not in source:
+              if marker not in source: raise SystemExit("Could not find Android defaultConfig for JVM target alignment")
+              source = source.replace(marker, block + marker, 1)
+          p.write_text(source, encoding="utf-8")
+          print("Java and Kotlin JVM targets aligned to 17.")
+          PY
           test -f google-services.json
           cp google-services.json app/google-services.json
           python3 - <<'PY'
@@ -236,7 +255,7 @@ jobs:
       - name: Build debug APK
         run: |
           echo "Debug build uses the official Google demo App ID and test ad units from app/build.gradle.kts."
-          gradle --no-daemon -Pkotlin.jvm.target.validation.mode=warning -p "$GITHUB_WORKSPACE" app:assembleDebug
+          gradle --no-daemon -PAPI_BASE_URL=https://bashalagbe-api-6az9.onrender.com -p "$GITHUB_WORKSPACE" app:assembleDebug
 
       - name: Verify APK
         run: |

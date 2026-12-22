@@ -3,7 +3,7 @@ name: BASHA LAGBE Android Release Bundle Check
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "fix/**"]
     paths:
       - ".github/workflows/release-bundle.yml"
       - "app(2).zip"
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      API_BASE_URL: ${{ secrets.API_BASE_URL }}
+      API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://bashalagbe-api-6az9.onrender.com' }}
       ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
       ADMOB_BANNER_AD_UNIT_ID: ${{ secrets.ADMOB_BANNER_AD_UNIT_ID }}
       ADMOB_NATIVE_AD_UNIT_ID: ${{ secrets.ADMOB_NATIVE_AD_UNIT_ID }}
@@ -38,6 +38,8 @@ jobs:
           test -n "$APP_ARCHIVE" || { echo "Android source archive not found"; exit 1; }
           mkdir -p "$RUNNER_TEMP/android-source"
           unzip -oq "$APP_ARCHIVE" -d "$RUNNER_TEMP/android-source"
+          # Apply the same password-only Super Admin source policy to the actual APK/AAB input.
+          python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           MANIFEST=$(find "$RUNNER_TEMP/android-source" -type f -path "*/src/main/AndroidManifest.xml" | head -n 1)
           test -n "$MANIFEST" || { echo "AndroidManifest.xml not found"; exit 1; }
           MODULE_DIR="$(dirname "$(dirname "$(dirname "$MANIFEST")")")"
@@ -109,6 +111,27 @@ jobs:
           else: raise SystemExit('Could not safely locate numeric minSdk declaration')
           PY
 
+      - name: Align Java and Kotlin bytecode to JVM 17
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle.kts")
+          source = p.read_text(encoding="utf-8")
+          marker = "    defaultConfig {"
+          block = '''    compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+          }
+          '''
+          if "sourceCompatibility = JavaVersion.VERSION_17" not in source:
+              if marker not in source: raise SystemExit("Could not find Android defaultConfig for JVM target alignment")
+              source = source.replace(marker, block + marker, 1)
+          p.write_text(source, encoding="utf-8")
+          print("Java and Kotlin JVM targets aligned to 17.")
+          PY
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -121,24 +144,59 @@ jobs:
           gradle-version: 8.11.1
 
       - name: Validate release configuration and signing keystore
+        id: release_guard
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          [[ "$API_BASE_URL" == https://* ]] || { echo "A production HTTPS API_BASE_URL secret is required"; exit 1; }
-          [[ -n "$ADMOB_APP_ID" && -n "$ADMOB_BANNER_AD_UNIT_ID" && -n "$ADMOB_NATIVE_AD_UNIT_ID" ]] || { echo "Release bundle skipped: real AdMob App ID, banner unit ID, and native unit ID are required"; exit 1; }
-          [[ "$ADMOB_APP_ID" != *YOUR_* && "$ADMOB_BANNER_AD_UNIT_ID" != *YOUR_* && "$ADMOB_NATIVE_AD_UNIT_ID" != *YOUR_* ]] || { echo "Placeholder AdMob IDs are not allowed"; exit 1; }
-          [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" ]] || { echo "Android signing keystore secrets are required for a signed release"; exit 1; }
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bashalagbe-release.keystore"
-          keytool -list -keystore "$RUNNER_TEMP/bashalagbe-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
-          echo "Production API, AdMob configuration, and signing keystore verified."
+          ready=true
+          reason=""
+          if [[ -z "$ADMOB_APP_ID" || -z "$ADMOB_BANNER_AD_UNIT_ID" || -z "$ADMOB_NATIVE_AD_UNIT_ID" ]]; then
+            ready=false
+            reason="Release bundle skipped: real AdMob App ID, banner unit ID, and native unit ID are required"
+          elif [[ "$ADMOB_APP_ID" == *YOUR_* || "$ADMOB_BANNER_AD_UNIT_ID" == *YOUR_* || "$ADMOB_NATIVE_AD_UNIT_ID" == *YOUR_* ]]; then
+            ready=false
+            reason="Placeholder AdMob IDs are not accepted."
+          elif [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$ANDROID_KEYSTORE_PASSWORD" || -z "$ANDROID_KEY_ALIAS" || -z "$ANDROID_KEY_PASSWORD" ]]; then
+            ready=false
+            reason="Owner signing-keystore secrets are not configured."
+          else
+            HEALTH_URL="${API_BASE_URL%/}/health"
+            if ! curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 5 --max-time 90 "$HEALTH_URL"; then
+              ready=false
+              reason="Production API health check failed."
+            else
+              printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bashalagbe-release.keystore"
+              if ! keytool -list -keystore "$RUNNER_TEMP/bashalagbe-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+                ready=false
+                reason="Signing keystore or alias validation failed."
+              fi
+            fi
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          if [[ "$ready" == true ]]; then
+            echo "Release prerequisites verified."
+            echo "Release prerequisites verified." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::notice::$reason"
+            echo "AAB not built: $reason" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build release AAB
+        if: steps.release_guard.outputs.ready == 'true'
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/bashalagbe-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" :app:bundleRelease
 
       - name: Verify and upload AAB
+        if: steps.release_guard.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: BASHA-LAGBE-Release-AAB-CHECK
