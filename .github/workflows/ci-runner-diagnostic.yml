@@ -1,0 +1,41 @@
+name: BASHA LAGBE CI Runner Diagnostic
+
+on:
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify runner and source archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "GitHub Actions runner started."
+          for file in "app(2).zip" app_fixed.zip server.zip scripts.zip web.zip; do
+            if [ -f "$file" ]; then
+              unzip -tq "$file"
+              echo "Archive valid: $file"
+            else
+              echo "Archive absent: $file"
+            fi
+          done
+          test -f google-services.json
+          python3 - <<'PY'
+          import json
+          with open("google-services.json", encoding="utf-8") as f:
+              cfg = json.load(f)
+          assert cfg.get("project_info", {}).get("project_id") == "basha-lagbe-6c3ab"
+          assert any(c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.bashalagbe.app" for c in cfg.get("client", []))
+          print("Firebase project and Android package verified.")
+          PY
