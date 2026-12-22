@@ -200,6 +200,7 @@ jobs:
           # Keep Java and Kotlin compiler bytecode targets aligned on Java 17.
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("app/build.gradle.kts")
           source = p.read_text(encoding="utf-8")
           marker = "    defaultConfig {"
