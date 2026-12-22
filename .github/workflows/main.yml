@@ -189,6 +189,23 @@ jobs:
           npm install --prefix "$TRIAL_DIR" --omit=dev --no-package-lock --no-audit
           echo "Testing isolated candidate versions:"
           npm ls --prefix "$TRIAL_DIR" zod firebase-admin --depth=0
+          node - "$TRIAL_DIR" <<'NODE'
+          const path = require("path");
+          const crypto = require("crypto");
+          const { createRequire } = require("module");
+          const trial = process.argv[2];
+          const trialRequire = createRequire(path.join(trial, "package.json"));
+          const firebaseApp = trialRequire("firebase-admin/app");
+          const firebaseAuth = trialRequire("firebase-admin/auth");
+          const security = trialRequire(path.join(trial, "src/security.js"));
+          if (typeof firebaseApp.getApps !== "function" || typeof firebaseApp.initializeApp !== "function" || typeof firebaseApp.cert !== "function" || typeof firebaseAuth.getAuth !== "function") throw new Error("Firebase Admin v14 modular API exports are incomplete");
+          const pair = crypto.generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+          process.env.FIREBASE_PROJECT_ID = "basha-lagbe-6c3ab";
+          process.env.FIREBASE_SERVICE_ACCOUNT_JSON = JSON.stringify({ type: "service_account", project_id: "basha-lagbe-6c3ab", private_key_id: "ci-smoke-test", private_key: pair.privateKey, client_email: "ci-smoke-test@basha-lagbe-6c3ab.iam.gserviceaccount.com", client_id: "123456789" });
+          security.initFirebase();
+          if (firebaseApp.getApps().length !== 1) throw new Error("Firebase Admin v14 did not initialize exactly one app");
+          console.log("Firebase Admin v14 modular initialization smoke test: PASS");
+          NODE
           # Source-guard tests resolve app/web fixtures from RUNNER_TEMP, so recreate the same fixture layout.
           cp -a "$RUNNER_TEMP/server-source/." "$RUNNER_TEMP/"
           npm run check --prefix "$TRIAL_DIR"
