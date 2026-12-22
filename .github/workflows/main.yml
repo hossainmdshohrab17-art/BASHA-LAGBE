@@ -130,6 +130,119 @@ jobs:
           console.log("Backend check script found.");
           NODE
           npm run check --prefix "$SERVER_DIR"
+          # Emit dependency and source-usage diagnostics (never print environment values or secrets).
+          node - "$PACKAGE_JSON" "$SERVER_DIR" <<'NODE'
+          const fs = require("fs");
+          const path = require("path");
+          const pkgPath = process.argv[2];
+          const root = process.argv[3];
+          const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+          console.log("BACKEND_PACKAGE_NAME:", pkg.name || "(missing)");
+          console.log("BACKEND_PACKAGE_VERSION:", pkg.version || "(missing)");
+          console.log("BACKEND_RUNTIME_DEPENDENCIES:", JSON.stringify(pkg.dependencies || {}, null, 2));
+          console.log("BACKEND_OPTIONAL_DEPENDENCIES:", JSON.stringify(pkg.optionalDependencies || {}, null, 2));
+          const skip = new Set(["node_modules", ".git", "coverage", "dist"]);
+          const files = [];
+          function walk(dir) {
+            for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (skip.has(ent.name)) continue;
+              const full = path.join(dir, ent.name);
+              if (ent.isDirectory()) walk(full);
+              else if ([".js", ".cjs", ".mjs", ".json"].some(ext => ent.name.endsWith(ext))) files.push(full);
+            }
+          }
+          walk(root);
+          console.log("BACKEND_SOURCE_FILE_LIST:", files.map(f => path.relative(root, f)).sort().join(String.fromCharCode(10)));
+          for (const name of Object.keys(pkg.dependencies || {})) {
+            const hits = files.filter(file => file !== pkgPath && !file.endsWith("package-lock.json") && fs.readFileSync(file, "utf8").includes(name)).map(file => path.relative(root, file));
+            console.log("DEPENDENCY_SOURCE_MENTIONS", name + ":", hits.length ? hits.join(", ") : "no direct mention found (possibly transitive or dynamic)");
+          }
+          NODE
+
+      - name: Inspect Firebase initialization source without exposing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          SECURITY_FILE=$(find "$RUNNER_TEMP/server-source" -type f -path "*/src/security.js" -print -quit)
+          test -n "$SECURITY_FILE" || { echo "ERROR: backend security.js not found"; exit 1; }
+          echo "Firebase initialization source context (source only; no environment values):"
+          grep -n -C 10 -E 'initFirebase|FIREBASE_SERVICE_ACCOUNT_JSON|serviceAccount|cert\(' "$SECURITY_FILE" || true
+      - name: Test security dependency upgrades in isolated backend copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
+          SERVER_DIR="$(dirname "$PACKAGE_JSON")"
+          TRIAL_DIR="$RUNNER_TEMP/backend-security-upgrade-trial"
+          mkdir -p "$TRIAL_DIR"
+          cp -a "$SERVER_DIR/." "$TRIAL_DIR/"
+          rm -rf "$TRIAL_DIR/node_modules"
+          node - "$TRIAL_DIR/package.json" <<'NODE'
+          const fs = require("fs");
+          const p = process.argv[2];
+          const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+          pkg.dependencies = pkg.dependencies || {};
+          pkg.dependencies.zod = "^4.6.7";
+          pkg.dependencies["firebase-admin"] = "^14.7.0";
+          fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          NODE
+          npm install --prefix "$TRIAL_DIR" --omit=dev --no-package-lock --no-audit
+          echo "Testing isolated candidate versions:"
+          npm ls --prefix "$TRIAL_DIR" zod firebase-admin --depth=0
+          node - "$TRIAL_DIR" <<'NODE'
+          const path = require("path");
+          const crypto = require("crypto");
+          const { createRequire } = require("module");
+          const trial = process.argv[2];
+          const trialRequire = createRequire(path.join(trial, "package.json"));
+          const firebaseApp = trialRequire("firebase-admin/app");
+          const firebaseAuth = trialRequire("firebase-admin/auth");
+          const security = trialRequire(path.join(trial, "src/security.js"));
+          if (typeof firebaseApp.getApps !== "function" || typeof firebaseApp.initializeApp !== "function" || typeof firebaseApp.cert !== "function" || typeof firebaseAuth.getAuth !== "function") throw new Error("Firebase Admin v14 modular API exports are incomplete");
+          const pair = crypto.generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+          process.env.FIREBASE_PROJECT_ID = "basha-lagbe-6c3ab";
+          process.env.FIREBASE_SERVICE_ACCOUNT_JSON = JSON.stringify({ type: "service_account", project_id: "basha-lagbe-6c3ab", private_key_id: "ci-smoke-test", private_key: pair.privateKey, client_email: "ci-smoke-test@basha-lagbe-6c3ab.iam.gserviceaccount.com", client_id: "123456789" });
+          security.initFirebase();
+          if (firebaseApp.getApps().length !== 1) throw new Error("Firebase Admin v14 did not initialize exactly one app");
+          console.log("Firebase Admin v14 modular initialization smoke test: PASS");
+          NODE
+          # Source-guard tests resolve app/web fixtures from RUNNER_TEMP, so recreate the same fixture layout.
+          cp -a "$RUNNER_TEMP/server-source/." "$RUNNER_TEMP/"
+          npm run check --prefix "$TRIAL_DIR"
+          # npm audit requires a lockfile; create it only in this disposable trial directory.
+          npm install --prefix "$TRIAL_DIR" --package-lock-only --omit=dev --ignore-scripts --no-audit
+          npm audit --prefix "$TRIAL_DIR" --omit=dev --json > "$RUNNER_TEMP/backend-upgrade-audit.json" || true
+          node - "$RUNNER_TEMP/backend-upgrade-audit.json" <<'NODE'
+          const fs = require("fs");
+          const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const meta = report.metadata && report.metadata.vulnerabilities || {};
+          console.log("ISOLATED_UPGRADE_AUDIT:", JSON.stringify(meta));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log("ISOLATED_UPGRADE_FINDING:", name, item.severity, "direct=" + item.isDirect, "fixAvailable=" + JSON.stringify(item.fixAvailable));
+          }
+          NODE
+
+      - name: Report backend production dependency vulnerabilities
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
+          test -n "$PACKAGE_JSON" || { echo "Backend package.json missing for audit"; exit 1; }
+          SERVER_DIR="$(dirname "$PACKAGE_JSON")"
+          # The packaged server archive has no lockfile; generate one in the CI temp copy only.
+          npm install --prefix "$SERVER_DIR" --omit=dev --package-lock-only --ignore-scripts --no-audit
+          npm audit --prefix "$SERVER_DIR" --omit=dev --json > "$RUNNER_TEMP/npm-audit.json" || true
+          python3 - "$RUNNER_TEMP/npm-audit.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          if report.get("error"):
+              print("Production dependency audit could not complete:", json.dumps(report["error"], sort_keys=True))
+          meta = report.get("metadata", {}).get("vulnerabilities", {})
+          print("Production dependency audit:", json.dumps(meta, sort_keys=True))
+          for name, item in sorted(report.get("vulnerabilities", {}).items()):
+              print(f"{item.get('severity','unknown').upper()}: {name}; direct={item.get('isDirect')}; range={item.get('range')}; fixAvailable={item.get('fixAvailable')}")
+          PY
 
       - name: Prepare Android project
         shell: bash
