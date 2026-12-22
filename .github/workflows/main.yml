@@ -130,6 +130,43 @@ jobs:
           console.log("Backend check script found.");
           NODE
           npm run check --prefix "$SERVER_DIR"
+          # Emit dependency and source-usage diagnostics (never print environment values or secrets).
+          node - "$PACKAGE_JSON" "$SERVER_DIR" <<'NODE'
+          const fs = require("fs");
+          const path = require("path");
+          const pkgPath = process.argv[2];
+          const root = process.argv[3];
+          const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+          console.log("BACKEND_PACKAGE_NAME:", pkg.name || "(missing)");
+          console.log("BACKEND_PACKAGE_VERSION:", pkg.version || "(missing)");
+          console.log("BACKEND_RUNTIME_DEPENDENCIES:", JSON.stringify(pkg.dependencies || {}, null, 2));
+          console.log("BACKEND_OPTIONAL_DEPENDENCIES:", JSON.stringify(pkg.optionalDependencies || {}, null, 2));
+          const skip = new Set(["node_modules", ".git", "coverage", "dist"]);
+          const files = [];
+          function walk(dir) {
+            for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (skip.has(ent.name)) continue;
+              const full = path.join(dir, ent.name);
+              if (ent.isDirectory()) walk(full);
+              else if (/\\.(?:js|cjs|mjs|json)$/.test(ent.name)) files.push(full);
+            }
+          }
+          walk(root);
+          console.log("BACKEND_SOURCE_FILE_LIST:", files.map(f => path.relative(root, f)).sort().join("\\n"));
+          const names = Object.keys(pkg.dependencies || {});
+          for (const name of names) {
+            const hits = [];
+            const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\          npm run check --prefix "$SERVER_DIR"
+");
+            const re = new RegExp("(?:require\\\\s*\\\\(\\\\s*|from\\\\s*)[\\\\x22\\\\x27]" + escaped + "(?:/[^\\\\x22\\\\x27]*)?[\\\\x22\\\\x27]");
+            for (const file of files) {
+              if (file === pkgPath || file.includes(path.sep + "package-lock.json")) continue;
+              const body = fs.readFileSync(file, "utf8");
+              if (re.test(body)) hits.push(path.relative(root, file));
+            }
+            console.log("DEPENDENCY_USAGE", name + ":", hits.length ? hits.join(", ") : "no direct import string found (may be transitive/dynamic)");
+          }
+          NODE
 
       - name: Report backend production dependency vulnerabilities
         shell: bash
