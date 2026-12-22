@@ -130,6 +130,72 @@ jobs:
           console.log("Backend check script found.");
           NODE
           npm run check --prefix "$SERVER_DIR"
+          # Emit dependency and source-usage diagnostics (never print environment values or secrets).
+          node - "$PACKAGE_JSON" "$SERVER_DIR" <<'NODE'
+          const fs = require("fs");
+          const path = require("path");
+          const pkgPath = process.argv[2];
+          const root = process.argv[3];
+          const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+          console.log("BACKEND_PACKAGE_NAME:", pkg.name || "(missing)");
+          console.log("BACKEND_PACKAGE_VERSION:", pkg.version || "(missing)");
+          console.log("BACKEND_RUNTIME_DEPENDENCIES:", JSON.stringify(pkg.dependencies || {}, null, 2));
+          console.log("BACKEND_OPTIONAL_DEPENDENCIES:", JSON.stringify(pkg.optionalDependencies || {}, null, 2));
+          const skip = new Set(["node_modules", ".git", "coverage", "dist"]);
+          const files = [];
+          function walk(dir) {
+            for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (skip.has(ent.name)) continue;
+              const full = path.join(dir, ent.name);
+              if (ent.isDirectory()) walk(full);
+              else if ([".js", ".cjs", ".mjs", ".json"].some(ext => ent.name.endsWith(ext))) files.push(full);
+            }
+          }
+          walk(root);
+          console.log("BACKEND_SOURCE_FILE_LIST:", files.map(f => path.relative(root, f)).sort().join(String.fromCharCode(10)));
+          for (const name of Object.keys(pkg.dependencies || {})) {
+            const hits = files.filter(file => file !== pkgPath && !file.endsWith("package-lock.json") && fs.readFileSync(file, "utf8").includes(name)).map(file => path.relative(root, file));
+            console.log("DEPENDENCY_SOURCE_MENTIONS", name + ":", hits.length ? hits.join(", ") : "no direct mention found (possibly transitive or dynamic)");
+          }
+          NODE
+
+      - name: Test security dependency upgrades in isolated backend copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
+          SERVER_DIR="$(dirname "$PACKAGE_JSON")"
+          TRIAL_DIR="$RUNNER_TEMP/backend-security-upgrade-trial"
+          mkdir -p "$TRIAL_DIR"
+          cp -a "$SERVER_DIR/." "$TRIAL_DIR/"
+          rm -rf "$TRIAL_DIR/node_modules"
+          node - "$TRIAL_DIR/package.json" <<'NODE'
+          const fs = require("fs");
+          const p = process.argv[2];
+          const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+          pkg.dependencies = pkg.dependencies || {};
+          pkg.dependencies.zod = "^4.6.7";
+          pkg.dependencies["firebase-admin"] = "^14.7.0";
+          fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          NODE
+          npm install --prefix "$TRIAL_DIR" --omit=dev --no-package-lock --no-audit
+          echo "Testing isolated candidate versions:"
+          npm ls --prefix "$TRIAL_DIR" zod firebase-admin --depth=0
+          # Source-guard tests resolve app/web fixtures from RUNNER_TEMP, so recreate the same fixture layout.
+          cp -a "$RUNNER_TEMP/server-source/." "$RUNNER_TEMP/"
+          npm run check --prefix "$TRIAL_DIR"
+          # npm audit requires a lockfile; create it only in this disposable trial directory.
+          npm install --prefix "$TRIAL_DIR" --package-lock-only --omit=dev --ignore-scripts --no-audit
+          npm audit --prefix "$TRIAL_DIR" --omit=dev --json > "$RUNNER_TEMP/backend-upgrade-audit.json" || true
+          node - "$RUNNER_TEMP/backend-upgrade-audit.json" <<'NODE'
+          const fs = require("fs");
+          const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const meta = report.metadata && report.metadata.vulnerabilities || {};
+          console.log("ISOLATED_UPGRADE_AUDIT:", JSON.stringify(meta));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log("ISOLATED_UPGRADE_FINDING:", name, item.severity, "direct=" + item.isDirect, "fixAvailable=" + JSON.stringify(item.fixAvailable));
+          }
+          NODE
 
       - name: Report backend production dependency vulnerabilities
         shell: bash
