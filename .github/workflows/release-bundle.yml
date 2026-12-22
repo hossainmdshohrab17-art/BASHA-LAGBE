@@ -178,13 +178,12 @@ jobs:
               elif ! printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/bashalagbe-release.keystore"; then
                 ready=false
                 reason="ANDROID_KEYSTORE_BASE64 is incomplete or invalid Base64."
+              elif ! keytool -list -keystore "$RUNNER_TEMP/bashalagbe-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+                ready=false
+                reason="Keystore could not be opened: check ANDROID_KEYSTORE_PASSWORD and confirm the uploaded keystore file is the correct release key."
               elif ! keytool -list -keystore "$RUNNER_TEMP/bashalagbe-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
                 ready=false
-                reason="Signing keystore or alias validation failed."
-              fi
-              if ! keytool -list -keystore "$RUNNER_TEMP/bashalagbe-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
-                ready=false
-                reason="Signing keystore or alias validation failed."
+                reason="Keystore opened, but ANDROID_KEY_ALIAS was not found. Check the exact alias from the original signing keystore."
               fi
             fi
           fi
