@@ -3,7 +3,7 @@ name: BASHA LAGBE Android Release Bundle Check
 on:
   workflow_dispatch:
   push:
-    branches: [main, "fix/**"]
+    branches: [main, "fix/**", "render-free-tier"]
     paths:
       - ".github/workflows/release-bundle.yml"
       - "app(2).zip"
