@@ -184,6 +184,8 @@ jobs:
           # Source-guard tests resolve app/web fixtures from RUNNER_TEMP, so recreate the same fixture layout.
           cp -a "$RUNNER_TEMP/server-source/." "$RUNNER_TEMP/"
           npm run check --prefix "$TRIAL_DIR"
+          # npm audit requires a lockfile; create it only in this disposable trial directory.
+          npm install --prefix "$TRIAL_DIR" --package-lock-only --omit=dev --ignore-scripts --no-audit
           npm audit --prefix "$TRIAL_DIR" --omit=dev --json > "$RUNNER_TEMP/backend-upgrade-audit.json" || true
           node - "$RUNNER_TEMP/backend-upgrade-audit.json" <<'NODE'
           const fs = require("fs");
