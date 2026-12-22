@@ -138,11 +138,15 @@ jobs:
           PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
           test -n "$PACKAGE_JSON" || { echo "Backend package.json missing for audit"; exit 1; }
           SERVER_DIR="$(dirname "$PACKAGE_JSON")"
+          # The packaged server archive has no lockfile; generate one in the CI temp copy only.
+          npm install --prefix "$SERVER_DIR" --omit=dev --package-lock-only --ignore-scripts --no-audit
           npm audit --prefix "$SERVER_DIR" --omit=dev --json > "$RUNNER_TEMP/npm-audit.json" || true
           python3 - "$RUNNER_TEMP/npm-audit.json" <<'PY'
           import json, sys
           from pathlib import Path
           report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          if report.get("error"):
+              print("Production dependency audit could not complete:", json.dumps(report["error"], sort_keys=True))
           meta = report.get("metadata", {}).get("vulnerabilities", {})
           print("Production dependency audit:", json.dumps(meta, sort_keys=True))
           for name, item in sorted(report.get("vulnerabilities", {}).items()):
