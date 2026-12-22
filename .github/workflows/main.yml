@@ -212,6 +212,21 @@ jobs:
               if marker not in source: raise SystemExit("Could not find Android defaultConfig for JVM target alignment")
               source = source.replace(marker, block + marker, 1)
           p.write_text(source, encoding="utf-8")
+          # Kotlin Gradle Plugin 2.3 uses the typed compilerOptions DSL.
+          source = re.sub(r'(?m)^[ \\t]*kotlinOptions\\s*\\{\\s*jvmTarget\\s*=\\s*"17"\\s*\\}\\s*\\n?', "", source)
+          compiler_marker = "// Never allow a release artifact"
+          compiler_block = """kotlin {
+              compilerOptions {
+                  jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+              }
+          }
+
+          """
+          if "jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17" not in source:
+              if compiler_marker not in source:
+                  raise SystemExit("Could not find Kotlin compilerOptions insertion point")
+              source = source.replace(compiler_marker, compiler_block + compiler_marker, 1)
+          p.write_text(source, encoding="utf-8")
           print("Java and Kotlin JVM targets aligned to 17.")
           PY
           test -f google-services.json
