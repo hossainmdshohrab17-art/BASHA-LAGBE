@@ -159,6 +159,14 @@ jobs:
           }
           NODE
 
+      - name: Inspect Firebase initialization source without exposing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          SECURITY_FILE=$(find "$RUNNER_TEMP/server-source" -type f -path "*/src/security.js" -print -quit)
+          test -n "$SECURITY_FILE" || { echo "ERROR: backend security.js not found"; exit 1; }
+          echo "Firebase initialization source context (source only; no environment values):"
+          grep -n -C 10 -E 'initFirebase|FIREBASE_SERVICE_ACCOUNT_JSON|serviceAccount|cert\(' "$SECURITY_FILE" || true
       - name: Test security dependency upgrades in isolated backend copy
         shell: bash
         run: |
