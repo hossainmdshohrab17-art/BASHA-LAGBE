@@ -196,6 +196,27 @@ for package_file in root.rglob("package.json"):
 if patched_packages == 0:
     raise SystemExit("ERROR: could not locate canonical backend package.json to patch security dependencies")
 print(f"Updated {patched_packages} packaged backend manifest(s): zod ^4.6.7, firebase-admin ^14.7.0.")
+firebase_admin_v14_patched = 0
+for security_file in root.rglob("server/src/security.js"):
+    source = security_file.read_text(encoding="utf-8")
+    original = source
+    source = source.replace('const admin = require("firebase-admin");', 'const { initializeApp, getApps, cert } = require("firebase-admin/app");\\nconst { getAuth } = require("firebase-admin/auth");')
+    source = source.replace('if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });', 'if (!getApps().length) initializeApp({ credential: cert(serviceAccount) });')
+    source = source.replace('return admin.auth().verifyIdToken(token, true);', 'return getAuth().verifyIdToken(token, true);')
+    if 'const { initializeApp, getApps, cert } = require("firebase-admin/app");' not in source:
+        raise SystemExit("ERROR: Firebase Admin modular app import missing after patch: " + str(security_file))
+    if 'const { getAuth } = require("firebase-admin/auth");' not in source:
+        raise SystemExit("ERROR: Firebase Admin modular auth import missing after patch: " + str(security_file))
+    if 'admin.apps' in source or 'admin.auth()' in source or 'admin.credential' in source:
+        raise SystemExit("ERROR: legacy Firebase Admin namespace API remains: " + str(security_file))
+    if source != original:
+        security_file.write_text(source, encoding="utf-8")
+        firebase_admin_v14_patched += 1
+    elif 'initializeApp({ credential: cert(serviceAccount) })' in source:
+        firebase_admin_v14_patched += 1
+if firebase_admin_v14_patched == 0:
+    raise SystemExit("ERROR: no backend security.js file was found for Firebase Admin v14 migration")
+print("Applied Firebase Admin v14 modular API to " + str(firebase_admin_v14_patched) + " backend source file(s).")
 print("Patched server and Android Super Admin sources in archive.")
 
 
