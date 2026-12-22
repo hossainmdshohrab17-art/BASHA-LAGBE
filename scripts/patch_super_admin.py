@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import sys
 root=Path(sys.argv[1])
 new='''function requireSuperAdmin(req, res, next) {
@@ -179,6 +180,22 @@ for p in root.rglob("server/test/source-guards.test.js"):
 '''
  p.write_text(s)
 
+# Apply only the CI-verified backend security versions to packaged server sources.
+# The isolated compatibility test must pass before this archive is committed.
+patched_packages = 0
+for package_file in root.rglob("package.json"):
+    server_dir = package_file.parent
+    if server_dir.name != "server" or not (server_dir / "src" / "security.js").is_file():
+        continue
+    package = json.loads(package_file.read_text(encoding="utf-8"))
+    dependencies = package.setdefault("dependencies", {})
+    dependencies["zod"] = "^4.6.7"
+    dependencies["firebase-admin"] = "^14.7.0"
+    package_file.write_text(json.dumps(package, indent=2) + "\n", encoding="utf-8")
+    patched_packages += 1
+if patched_packages == 0:
+    raise SystemExit("ERROR: could not locate canonical backend package.json to patch security dependencies")
+print(f"Updated {patched_packages} packaged backend manifest(s): zod ^4.6.7, firebase-admin ^14.7.0.")
 print("Patched server and Android Super Admin sources in archive.")
 
 
