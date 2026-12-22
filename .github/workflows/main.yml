@@ -169,8 +169,16 @@ jobs:
           mkdir -p "$TRIAL_DIR"
           cp -a "$SERVER_DIR/." "$TRIAL_DIR/"
           rm -rf "$TRIAL_DIR/node_modules"
+          node - "$TRIAL_DIR/package.json" <<'NODE'
+          const fs = require("fs");
+          const p = process.argv[2];
+          const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+          pkg.dependencies = pkg.dependencies || {};
+          pkg.dependencies.zod = "^4.6.7";
+          pkg.dependencies["firebase-admin"] = "^14.7.0";
+          fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          NODE
           npm install --prefix "$TRIAL_DIR" --omit=dev --no-package-lock --no-audit
-          npm install --prefix "$TRIAL_DIR" --omit=dev --no-package-lock --no-audit --no-save zod@4.6.7 firebase-admin@14.7.0
           echo "Testing isolated candidate versions:"
           npm ls --prefix "$TRIAL_DIR" zod firebase-admin --depth=0
           npm run check --prefix "$TRIAL_DIR"
