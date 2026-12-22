@@ -122,7 +122,7 @@ jobs:
               sourceCompatibility = JavaVersion.VERSION_17
               targetCompatibility = JavaVersion.VERSION_17
           }
-'''
+          '''
           if "sourceCompatibility = JavaVersion.VERSION_17" not in source:
               if marker not in source: raise SystemExit("Could not find Android defaultConfig for JVM target alignment")
               source = source.replace(marker, block + marker, 1)
