@@ -4,7 +4,7 @@ name: BASHA LAGBE Android Build
 
 on:
   push:
-    branches: [main, "fix/**"]
+    branches: [main, "fix/**", "render-free-tier"]
   pull_request:
     branches: [main]
   workflow_dispatch:
