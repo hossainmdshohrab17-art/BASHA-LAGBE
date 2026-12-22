@@ -181,9 +181,8 @@ jobs:
           npm install --prefix "$TRIAL_DIR" --omit=dev --no-package-lock --no-audit
           echo "Testing isolated candidate versions:"
           npm ls --prefix "$TRIAL_DIR" zod firebase-admin --depth=0
-          # The source-guard suite resolves Android source files from RUNNER_TEMP/app.
-          mkdir -p "$RUNNER_TEMP/app"
-          cp -a "$RUNNER_TEMP/server-source/app/src" "$RUNNER_TEMP/app/"
+          # Source-guard tests resolve app/web fixtures from RUNNER_TEMP, so recreate the same fixture layout.
+          cp -a "$RUNNER_TEMP/server-source/." "$RUNNER_TEMP/"
           npm run check --prefix "$TRIAL_DIR"
           npm audit --prefix "$TRIAL_DIR" --omit=dev --json > "$RUNNER_TEMP/backend-upgrade-audit.json" || true
           node - "$RUNNER_TEMP/backend-upgrade-audit.json" <<'NODE'
