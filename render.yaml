@@ -4,13 +4,13 @@ databases:
   - name: bashalagbe-db
     databaseName: bashalagbe
     user: bashalagbe
-    plan: basic-256mb
+    plan: free
 
 services:
   - type: web
     name: bashalagbe-api
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: 'if [ ! -f server/package.json ]; then test -f server.zip && unzip -oq server.zip -d .; fi && test -f server/package.json && npm install --prefix server --omit=dev'
     startCommand: npm start --prefix server
     healthCheckPath: /health
