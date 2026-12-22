@@ -213,7 +213,7 @@ jobs:
               source = source.replace(marker, block + marker, 1)
           p.write_text(source, encoding="utf-8")
           # Kotlin Gradle Plugin 2.3 uses the typed compilerOptions DSL.
-          source = re.sub(r'(?m)^[ \\t]*kotlinOptions\\s*\\{\\s*jvmTarget\\s*=\\s*"17"\\s*\\}\\s*\\n?', "", source)
+          source = re.sub(r'(?m)^[ \t]*kotlinOptions\s*\{\s*jvmTarget\s*=\s*"17"\s*\}\s*\n?', "", source)
           compiler_marker = "// Never allow a release artifact"
           compiler_block = """kotlin {
               compilerOptions {
