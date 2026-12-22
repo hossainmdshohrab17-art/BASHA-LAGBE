@@ -131,6 +131,24 @@ jobs:
           NODE
           npm run check --prefix "$SERVER_DIR"
 
+      - name: Report backend production dependency vulnerabilities
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
+          test -n "$PACKAGE_JSON" || { echo "Backend package.json missing for audit"; exit 1; }
+          SERVER_DIR="$(dirname "$PACKAGE_JSON")"
+          npm audit --prefix "$SERVER_DIR" --omit=dev --json > "$RUNNER_TEMP/npm-audit.json" || true
+          python3 - "$RUNNER_TEMP/npm-audit.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          meta = report.get("metadata", {}).get("vulnerabilities", {})
+          print("Production dependency audit:", json.dumps(meta, sort_keys=True))
+          for name, item in sorted(report.get("vulnerabilities", {}).items()):
+              print(f"{item.get('severity','unknown').upper()}: {name}; direct={item.get('isDirect')}; range={item.get('range')}; fixAvailable={item.get('fixAvailable')}")
+          PY
+
       - name: Prepare Android project
         shell: bash
         run: |
