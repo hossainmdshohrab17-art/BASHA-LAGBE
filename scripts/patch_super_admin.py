@@ -200,7 +200,7 @@ firebase_admin_v14_patched = 0
 for security_file in root.rglob("server/src/security.js"):
     source = security_file.read_text(encoding="utf-8")
     original = source
-    source = source.replace('const admin = require("firebase-admin");', 'const { initializeApp, getApps, cert } = require("firebase-admin/app");\\nconst { getAuth } = require("firebase-admin/auth");')
+    source = source.replace('const admin = require("firebase-admin");', 'const { initializeApp, getApps, cert } = require("firebase-admin/app");\nconst { getAuth } = require("firebase-admin/auth");')
     source = source.replace('if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });', 'if (!getApps().length) initializeApp({ credential: cert(serviceAccount) });')
     source = source.replace('return admin.auth().verifyIdToken(token, true);', 'return getAuth().verifyIdToken(token, true);')
     if 'const { initializeApp, getApps, cert } = require("firebase-admin/app");' not in source:
