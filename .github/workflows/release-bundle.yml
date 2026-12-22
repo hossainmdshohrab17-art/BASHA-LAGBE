@@ -155,7 +155,7 @@ jobs:
           reason=""
           if [[ -z "$ADMOB_APP_ID" || -z "$ADMOB_BANNER_AD_UNIT_ID" || -z "$ADMOB_NATIVE_AD_UNIT_ID" ]]; then
             ready=false
-            reason="Real AdMob App ID, banner unit ID, and native unit ID are not configured."
+            reason="Release bundle skipped: real AdMob App ID, banner unit ID, and native unit ID are required"
           elif [[ "$ADMOB_APP_ID" == *YOUR_* || "$ADMOB_BANNER_AD_UNIT_ID" == *YOUR_* || "$ADMOB_NATIVE_AD_UNIT_ID" == *YOUR_* ]]; then
             ready=false
             reason="Placeholder AdMob IDs are not accepted."
@@ -185,6 +185,7 @@ jobs:
           fi
 
       - name: Build release AAB
+        if: steps.release_guard.outputs.ready == 'true'
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/bashalagbe-release.keystore
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -193,6 +194,7 @@ jobs:
         run: gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PADMOB_APP_ID="$ADMOB_APP_ID" -PADMOB_BANNER_AD_UNIT_ID="$ADMOB_BANNER_AD_UNIT_ID" -PADMOB_NATIVE_AD_UNIT_ID="$ADMOB_NATIVE_AD_UNIT_ID" :app:bundleRelease
 
       - name: Verify and upload AAB
+        if: steps.release_guard.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: BASHA-LAGBE-Release-AAB-CHECK
