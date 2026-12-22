@@ -148,23 +148,14 @@ jobs:
               if (skip.has(ent.name)) continue;
               const full = path.join(dir, ent.name);
               if (ent.isDirectory()) walk(full);
-              else if (/\\.(?:js|cjs|mjs|json)$/.test(ent.name)) files.push(full);
+              else if ([".js", ".cjs", ".mjs", ".json"].some(ext => ent.name.endsWith(ext))) files.push(full);
             }
           }
           walk(root);
-          console.log("BACKEND_SOURCE_FILE_LIST:", files.map(f => path.relative(root, f)).sort().join("\\n"));
-          const names = Object.keys(pkg.dependencies || {});
-          for (const name of names) {
-            const hits = [];
-            const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\          npm run check --prefix "$SERVER_DIR"
-");
-            const re = new RegExp("(?:require\\\\s*\\\\(\\\\s*|from\\\\s*)[\\\\x22\\\\x27]" + escaped + "(?:/[^\\\\x22\\\\x27]*)?[\\\\x22\\\\x27]");
-            for (const file of files) {
-              if (file === pkgPath || file.includes(path.sep + "package-lock.json")) continue;
-              const body = fs.readFileSync(file, "utf8");
-              if (re.test(body)) hits.push(path.relative(root, file));
-            }
-            console.log("DEPENDENCY_USAGE", name + ":", hits.length ? hits.join(", ") : "no direct import string found (may be transitive/dynamic)");
+          console.log("BACKEND_SOURCE_FILE_LIST:", files.map(f => path.relative(root, f)).sort().join(String.fromCharCode(10)));
+          for (const name of Object.keys(pkg.dependencies || {})) {
+            const hits = files.filter(file => file !== pkgPath && !file.endsWith("package-lock.json") && fs.readFileSync(file, "utf8").includes(name)).map(file => path.relative(root, file));
+            console.log("DEPENDENCY_SOURCE_MENTIONS", name + ":", hits.length ? hits.join(", ") : "no direct mention found (possibly transitive or dynamic)");
           }
           NODE
 
