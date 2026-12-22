@@ -192,10 +192,12 @@ jobs:
           node - "$TRIAL_DIR" <<'NODE'
           const path = require("path");
           const crypto = require("crypto");
+          const { createRequire } = require("module");
           const trial = process.argv[2];
-          const firebaseApp = require(path.join(trial, "node_modules/firebase-admin/app"));
-          const firebaseAuth = require(path.join(trial, "node_modules/firebase-admin/auth"));
-          const security = require(path.join(trial, "src/security.js"));
+          const trialRequire = createRequire(path.join(trial, "package.json"));
+          const firebaseApp = trialRequire("firebase-admin/app");
+          const firebaseAuth = trialRequire("firebase-admin/auth");
+          const security = trialRequire(path.join(trial, "src/security.js"));
           if (typeof firebaseApp.getApps !== "function" || typeof firebaseApp.initializeApp !== "function" || typeof firebaseApp.cert !== "function" || typeof firebaseAuth.getAuth !== "function") throw new Error("Firebase Admin v14 modular API exports are incomplete");
           const pair = crypto.generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
           process.env.FIREBASE_PROJECT_ID = "basha-lagbe-6c3ab";
