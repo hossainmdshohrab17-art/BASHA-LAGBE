@@ -159,6 +159,32 @@ jobs:
           }
           NODE
 
+      - name: Test security dependency upgrades in isolated backend copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_JSON=$(find "$RUNNER_TEMP/server-source" -type f -name package.json -print -quit)
+          SERVER_DIR="$(dirname "$PACKAGE_JSON")"
+          TRIAL_DIR="$RUNNER_TEMP/backend-security-upgrade-trial"
+          mkdir -p "$TRIAL_DIR"
+          cp -a "$SERVER_DIR/." "$TRIAL_DIR/"
+          rm -rf "$TRIAL_DIR/node_modules"
+          npm install --prefix "$TRIAL_DIR" --omit=dev --no-package-lock --no-audit
+          npm install --prefix "$TRIAL_DIR" --omit=dev --no-package-lock --no-audit --no-save zod@4.6.7 firebase-admin@14.7.0
+          echo "Testing isolated candidate versions:"
+          npm ls --prefix "$TRIAL_DIR" zod firebase-admin --depth=0
+          npm run check --prefix "$TRIAL_DIR"
+          npm audit --prefix "$TRIAL_DIR" --omit=dev --json > "$RUNNER_TEMP/backend-upgrade-audit.json" || true
+          node - "$RUNNER_TEMP/backend-upgrade-audit.json" <<'NODE'
+          const fs = require("fs");
+          const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const meta = report.metadata && report.metadata.vulnerabilities || {};
+          console.log("ISOLATED_UPGRADE_AUDIT:", JSON.stringify(meta));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log("ISOLATED_UPGRADE_FINDING:", name, item.severity, "direct=" + item.isDirect, "fixAvailable=" + JSON.stringify(item.fixAvailable));
+          }
+          NODE
+
       - name: Report backend production dependency vulnerabilities
         shell: bash
         run: |
