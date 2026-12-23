@@ -3,11 +3,13 @@ name: BASHA LAGBE Android Release Bundle Check
 on:
   workflow_dispatch:
   push:
-    branches: [main, "fix/**"]
+    branches: [main, "fix/**", "feature/**"]
     paths:
       - ".github/workflows/release-bundle.yml"
       - "app(2).zip"
       - "google-services.json"
+      - "scripts/patch_welcome_screen.py"
+      - "scripts/test_welcome_screen.py"
 
 permissions:
   contents: read
