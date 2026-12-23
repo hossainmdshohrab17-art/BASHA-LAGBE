@@ -51,6 +51,9 @@ out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("android-auth-audit.json"
 for path, source in text_by_file.items():
     if path.name == "MainActivity.kt":
         lines = source.splitlines()
+        print("MAINACTIVITY_INITIALIZATION_CONTEXT_BEGIN")
+        print("\\n".join(f"{j+1}: {lines[j]}" for j in range(min(len(lines), 135))))
+        print("MAINACTIVITY_INITIALIZATION_CONTEXT_END")
         print("MAINACTIVITY_AUTH_CONTEXT_BEGIN")
         for i, line in enumerate(lines):
             if re.search(r"PhoneAuthProvider|verifyPhoneNumber|signInWithCredential|FirebaseAuth|onCreate|setContentView|setContent", line, re.I):
