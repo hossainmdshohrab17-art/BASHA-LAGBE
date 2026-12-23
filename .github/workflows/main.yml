@@ -268,6 +268,9 @@ jobs:
           echo "Using Android source archive: $APP_ARCHIVE"
           mkdir -p "$RUNNER_TEMP/android-source"
           unzip -oq "$APP_ARCHIVE" -d "$RUNNER_TEMP/android-source"
+          # Inspect the archived Android source for real Firebase Phone Auth and welcome-extra consumption.
+          python3 scripts/audit_android_auth.py "$RUNNER_TEMP/android-source" "$RUNNER_TEMP/android-auth-audit.json"
+          cat "$RUNNER_TEMP/android-auth-audit.json" >> "$GITHUB_STEP_SUMMARY"
           # Apply the same password-only Super Admin source policy to the actual APK/AAB input.
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
