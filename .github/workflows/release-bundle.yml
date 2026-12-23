@@ -245,7 +245,7 @@ jobs:
           APKSIGNER=$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)
           test -n "$APKSIGNER" || { echo "ERROR: apksigner not found in Android SDK build-tools"; exit 1; }
           "$APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature.txt"
-          APK_SHA=$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print tolower($2); exit}' "$RUNNER_TEMP/apk-signature.txt" | tr -d ':')
+          APK_SHA=$(awk -F': ' '/(Signer #1 certificate SHA-256 digest|Signer: certificate SHA-256 digest):/{print tolower($2); exit}' "$RUNNER_TEMP/apk-signature.txt" | tr -d ':')
           AAB_SHA=$(keytool -printcert -jarfile "$AAB" 2>/dev/null | awk '/SHA256:/{print tolower($2); exit}' | tr -d ':')
           test -n "$APK_SHA" || { cat "$RUNNER_TEMP/apk-signature.txt"; echo "ERROR: APK signature certificate was not reported"; exit 1; }
           test -n "$AAB_SHA" || { echo "ERROR: AAB signature certificate was not reported"; exit 1; }
