@@ -271,7 +271,7 @@ if "BASHA_LAGBE_WELCOME_HANDOFF_V1" not in main_text:
     field_anchor = '    private var language = "bn"'
     if field_anchor not in main_text:
         raise SystemExit("WELCOME PATCH: MainActivity language field anchor not found")
-    main_text = main_text.replace(field_anchor, field_anchor + '\\n    private var phoneAuthRequired = false', 1)
+    main_text = main_text.replace(field_anchor, field_anchor + '\n    private var phoneAuthRequired = false', 1)
     back_anchor = 'button(bn("ফিরে যান", "Back")) { showHome() }'
     if back_anchor not in main_text:
         raise SystemExit("WELCOME PATCH: phone sign-in back button anchor not found")
@@ -279,7 +279,7 @@ if "BASHA_LAGBE_WELCOME_HANDOFF_V1" not in main_text:
     main_activity.write_text(main_text, encoding="utf-8")
 else:
     # Idempotence guard: do not silently accept a partially applied patch.
-    for marker in ('getStringExtra("BASHA_LAGBE_LANGUAGE")', 'getStringExtra("BASHA_LAGBE_ENTRY_INTENT")', 'getBooleanExtra("BASHA_LAGBE_REQUIRE_PHONE_AUTH"'):
+    for marker in ('getStringExtra("BASHA_LAGBE_LANGUAGE")', 'getStringExtra("BASHA_LAGBE_ENTRY_INTENT")', 'BASHA_LAGBE_REQUIRE_PHONE_AUTH'):
         if marker not in main_text:
             raise SystemExit("WELCOME PATCH: incomplete existing MainActivity handoff")
 
