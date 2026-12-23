@@ -178,6 +178,9 @@ jobs:
               elif [[ ! -s "$KEYSTORE_FILE" ]]; then
                 ready=false
                 reason="Decoded signing keystore is empty. Check ANDROID_KEYSTORE_BASE64."
+              elif openssl x509 -inform DER -in "$KEYSTORE_FILE" -noout >/dev/null 2>&1 || openssl x509 -in "$KEYSTORE_FILE" -noout >/dev/null 2>&1; then
+                ready=false
+                reason="ANDROID_KEYSTORE_BASE64 contains a standalone X.509 certificate, not a signing keystore. Use the complete upload.jks or .keystore file; a certificate PEM cannot sign an AAB."
               elif ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null 2>"$KEYSTORE_DIAG"; then
                 ready=false
                 reason="Keystore could not be opened. Check ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD; the uploaded file must be a keystore containing a private key, not a standalone certificate."
