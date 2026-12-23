@@ -10,7 +10,7 @@ manifests = list(root.rglob("src/main/AndroidManifest.xml"))
 if not manifests:
     raise SystemExit("WELCOME PATCH: AndroidManifest.xml not found")
 manifest = manifests[0]
-module = manifest.parents[3]
+module = manifest.parents[2]
 gradle = next((p for p in (module / "build.gradle.kts", module / "build.gradle") if p.is_file()), None)
 if not gradle:
     raise SystemExit("WELCOME PATCH: Android Gradle file not found")
@@ -43,7 +43,13 @@ for activity in list(app):
         break
 if launcher is None or not launcher_name:
     raise SystemExit("WELCOME PATCH: existing launcher activity not found")
-if launcher.tag == "activity-alias":
+if launcher_name in (".WelcomeActivity", package + ".WelcomeActivity"):
+    java_dir_existing = module / "src" / "main" / "java" / Path(*package.split("."))
+    existing_source = java_dir_existing / "WelcomeActivity.kt"
+    existing_text = existing_source.read_text(encoding="utf-8") if existing_source.is_file() else ""
+    existing_target = re.search(r'private val targetActivity = "([^"]+)"', existing_text)
+    target = existing_target.group(1) if existing_target else None
+elif launcher.tag == "activity-alias":
     target = launcher.get(android + "targetActivity")
 else:
     target = launcher_name
