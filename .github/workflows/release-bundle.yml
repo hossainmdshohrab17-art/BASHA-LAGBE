@@ -185,7 +185,8 @@ jobs:
             reason="Owner signing-keystore secrets are not configured."
           else
             HEALTH_URL="${API_BASE_URL%/}/health"
-            if ! curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 5 --max-time 90 "$HEALTH_URL"; then
+            if ! # Render Free services sleep after 15 minutes; allow a cold start (~1 minute) before failing the release gate.
+          curl --fail --silent --show-error --location --retry 20 --retry-all-errors --retry-delay 5 --retry-max-time 180 --connect-timeout 10 --max-time 30 "$HEALTH_URL"; then
               ready=false
               reason="Production API health check failed."
             else
