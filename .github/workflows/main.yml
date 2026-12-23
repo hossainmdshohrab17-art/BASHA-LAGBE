@@ -83,6 +83,7 @@ jobs:
           # Apply the same idempotent source-policy patch before backend tests, even if archive sync is queued.
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/server-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/server-source"
+          python3 scripts/test_welcome_screen.py
           node --check "$RUNNER_TEMP/server-source/web/app.js"
           # Enforce the one owner-confirmed Firebase project across active source/config files.
           python3 - <<'PY'
