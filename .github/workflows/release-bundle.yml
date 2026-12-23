@@ -199,16 +199,7 @@ jobs:
               echo "Health-check response (first 500 chars):"
               head -c 500 "$HEALTH_BODY" 2>/dev/null || true
               echo
-            elif ! python3 - "$HEALTH_BODY" <<'PY'
-            import json, sys
-            try:
-                data = json.load(open(sys.argv[1], encoding="utf-8"))
-            except Exception as exc:
-                raise SystemExit(f"Invalid health JSON: {exc}")
-            if data.get("ok") is not True or data.get("database") != "connected":
-                raise SystemExit("Health JSON did not confirm API and database readiness")
-            PY
-            then
+            elif ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); sys.exit(0 if d.get("ok") is True and d.get("database") == "connected" else 1)' "$HEALTH_BODY"; then
               ready=false
               reason="Production API health endpoint did not confirm ok=true and database=connected."
               echo "Health-check response (first 500 chars):"
