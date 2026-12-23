@@ -47,6 +47,17 @@ checks["welcome_handoff_consumed"] = bool(
     and checks["phone_auth_required_extra_consumed_outside_welcome"]
 )
 out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("android-auth-audit.json")
+# Include bounded, secret-free source excerpts in CI logs for human review.
+for path, source in text_by_file.items():
+    if path.name == "MainActivity.kt":
+        lines = source.splitlines()
+        print("MAINACTIVITY_AUTH_CONTEXT_BEGIN")
+        for i, line in enumerate(lines):
+            if re.search(r"PhoneAuthProvider|verifyPhoneNumber|signInWithCredential|FirebaseAuth|onCreate|setContentView|setContent", line, re.I):
+                lo, hi = max(0, i - 3), min(len(lines), i + 5)
+                print(f"--- {path.relative_to(root)}:{lo+1}-{hi} ---")
+                print("\\n".join(f"{j+1}: {lines[j]}" for j in range(lo, hi)))
+        print("MAINACTIVITY_AUTH_CONTEXT_END")
 out.write_text(json.dumps(checks, indent=2) + "\\n", encoding="utf-8")
 print("ANDROID AUTH STATIC AUDIT")
 for key, value in checks.items():
