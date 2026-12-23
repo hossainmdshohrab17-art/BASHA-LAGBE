@@ -11,6 +11,7 @@ on:
       - "google-services.json"
       - "scripts/patch_welcome_screen.py"
       - "scripts/test_welcome_screen.py"
+      - "scripts/audit_android_auth.py"
 
 permissions:
   contents: read
