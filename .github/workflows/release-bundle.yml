@@ -182,8 +182,9 @@ jobs:
             echo "Release prerequisites verified."
             echo "Release prerequisites verified." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::notice::$reason"
+            echo "::error::$reason"
             echo "AAB not built: $reason" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
 
       - name: Build release AAB
