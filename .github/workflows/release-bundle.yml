@@ -170,10 +170,23 @@ jobs:
               ready=false
               reason="Production API health check failed."
             else
-              printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bashalagbe-release.keystore"
-              if ! keytool -list -keystore "$RUNNER_TEMP/bashalagbe-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+              KEYSTORE_FILE="$RUNNER_TEMP/bashalagbe-release.keystore"
+              KEYSTORE_DIAG="$RUNNER_TEMP/bashalagbe-keytool-diagnostic.txt"
+              if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE" 2>"$KEYSTORE_DIAG"; then
                 ready=false
-                reason="Signing keystore or alias validation failed."
+                reason="ANDROID_KEYSTORE_BASE64 is not valid Base64. Recreate this secret from the complete release keystore file."
+              elif [[ ! -s "$KEYSTORE_FILE" ]]; then
+                ready=false
+                reason="Decoded signing keystore is empty. Check ANDROID_KEYSTORE_BASE64."
+              elif ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null 2>"$KEYSTORE_DIAG"; then
+                ready=false
+                reason="Keystore could not be opened. Check ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD; the uploaded file must be a keystore containing a private key, not a standalone certificate."
+              elif ! keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >"$KEYSTORE_DIAG" 2>&1; then
+                ready=false
+                reason="Keystore opened, but ANDROID_KEY_ALIAS was not found. Set it to the exact alias shown by keytool for this keystore."
+              elif ! grep -q "Entry type: PrivateKeyEntry" "$KEYSTORE_DIAG"; then
+                ready=false
+                reason="The selected alias is not a PrivateKeyEntry. A certificate-only entry cannot sign an Android App Bundle; provide the original keystore with its private key."
               fi
             fi
           fi
