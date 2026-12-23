@@ -81,6 +81,7 @@ welcome = ET.SubElement(app, "activity", {
 intent_filter = ET.SubElement(welcome, "intent-filter")
 ET.SubElement(intent_filter, "action", {android + "name": "android.intent.action.MAIN"})
 ET.SubElement(intent_filter, "category", {android + "name": "android.intent.category.LAUNCHER"})
+ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
 ET.indent(tree, space="    ")
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 
@@ -137,9 +138,9 @@ class WelcomeActivity : Activity() {
         }
 
     private fun render() {
-        val bg = Color.rgb(246, 249, 253)
-        val navy = Color.rgb(20, 48, 83)
-        val blue = Color.rgb(31, 105, 190)
+        val bg = Color.rgb(7, 24, 56)
+        val navy = Color.WHITE
+        val blue = Color.rgb(25, 105, 210)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(26), dp(22), dp(24))
@@ -158,7 +159,7 @@ class WelcomeActivity : Activity() {
         }
         root.addView(brand, matchWrap())
         root.addView(label(tr("স্বাগতম", "Welcome", "مرحباً", "स्वागत है", "خوش آمدید", "Bienvenido", "Bienvenue", "Bem-vindo", "Selamat datang", "欢迎", "Hoş geldiniz", "Добро пожаловать"), 25f, navy, true), marginTop(22))
-        root.addView(label(tr("আপনার পছন্দের বাসা খুঁজুন অথবা ভাড়া দেওয়ার বিজ্ঞাপন দিন।", "Find a place to live or list a property for rent.", "اعثر على مكان للسكن أو أضف عقارك للإيجار.", "रहने के लिए घर खोजें या किराये के लिए सूचीबद्ध करें।", "رہنے کے لیے گھر تلاش کریں یا کرائے کے لیے درج کریں۔", "Encuentra un hogar o publica una propiedad en alquiler.", "Trouvez un logement ou publiez une annonce de location.", "Cari tempat tinggal atau pasang iklan sewa.", "Cari tempat tinggal atau pasang iklan sewa.", "寻找住房，或发布出租房源。", "Kiralık ev bulun veya ilan verin.", "Найдите жильё или разместите объявление об аренде."), 15f, Color.rgb(92, 108, 128), false), marginTop(8))
+        root.addView(label(tr("আপনার পছন্দের বাসা খুঁজুন অথবা ভাড়া দেওয়ার বিজ্ঞাপন দিন।", "Find a place to live or list a property for rent.", "اعثر على مكان للسكن أو أضف عقارك للإيجار.", "रहने के लिए घर खोजें या किराये के लिए सूचीबद्ध करें।", "رہنے کے لیے گھر تلاش کریں یا کرائے کے لیے درج کریں۔", "Encuentra un hogar o publica una propiedad en alquiler.", "Trouvez un logement ou publiez une annonce de location.", "Cari tempat tinggal atau pasang iklan sewa.", "Cari tempat tinggal atau pasang iklan sewa.", "寻找住房，或发布出租房源。", "Kiralık ev bulun veya ilan verin.", "Найдите жильё или разместите объявление об аренде."), 15f, Color.rgb(211, 224, 243), false), marginTop(8))
 
         root.addView(label(tr("ভাষা নির্বাচন করুন", "Choose your language", "اختر لغتك", "अपनी भाषा चुनें", "اپنی زبان منتخب کریں", "Elige tu idioma", "Choisissez votre langue", "Escolha seu idioma", "Pilih bahasa", "选择语言", "Dilinizi seçin", "Выберите язык"), 15f, navy, true), marginTop(28))
         val spinner = Spinner(this).apply {
@@ -182,7 +183,7 @@ class WelcomeActivity : Activity() {
         root.addView(rent, marginTop(10))
         rent.setOnClickListener { role = "rent"; render() }
 
-        root.addView(label(tr("পরবর্তী ধাপে শুধু মোবাইল নম্বর দিয়ে OTP যাচাই হবে। ইমেইল প্রয়োজন নেই।", "Next, verify with your phone number and SMS code. No email required.", "في الخطوة التالية، تحقق برقم هاتفك ورمز SMS. لا حاجة للبريد الإلكتروني.", "अगले चरण में फ़ोन नंबर और SMS कोड से सत्यापन होगा। ईमेल आवश्यक नहीं।", "اگلے مرحلے میں فون نمبر اور SMS کوڈ سے تصدیق ہوگی۔ ای میل ضروری نہیں۔", "Después, verifica tu teléfono con un código SMS. No necesitas correo.", "Ensuite, vérifiez votre téléphone par SMS. Aucun e-mail requis.", "Depois, confirme seu telefone por SMS. Não é necessário e-mail.", "Berikutnya, verifikasi nomor telepon dengan kode SMS. Email tidak diperlukan.", "下一步通过手机号和短信验证码验证，无需电子邮件。", "Sonraki adımda telefon numaranızı SMS koduyla doğrulayın. E-posta gerekmez.", "Далее подтвердите номер телефона по SMS. Электронная почта не нужна."), 13f, Color.rgb(92, 108, 128), false), marginTop(20))
+        root.addView(label(tr("পরবর্তী ধাপে শুধু মোবাইল নম্বর দিয়ে OTP যাচাই হবে। ইমেইল প্রয়োজন নেই।", "Next, verify with your phone number and SMS code. No email required.", "في الخطوة التالية، تحقق برقم هاتفك ورمز SMS. لا حاجة للبريد الإلكتروني.", "अगले चरण में फ़ोन नंबर और SMS कोड से सत्यापन होगा। ईमेल आवश्यक नहीं।", "اگلے مرحلے میں فون نمبر اور SMS کوڈ سے تصدیق ہوگی۔ ای میل ضروری نہیں۔", "Después, verifica tu teléfono con un código SMS. No necesitas correo.", "Ensuite, vérifiez votre téléphone par SMS. Aucun e-mail requis.", "Depois, confirme seu telefone por SMS. Não é necessário e-mail.", "Berikutnya, verifikasi nomor telepon dengan kode SMS. Email tidak diperlukan.", "下一步通过手机号和短信验证码验证，无需电子邮件。", "Sonraki adımda telefon numaranızı SMS koduyla doğrulayın. E-posta gerekmez.", "Далее подтвердите номер телефона по SMS. Электронная почта не нужна."), 13f, Color.rgb(211, 224, 243), false), marginTop(20))
         val next = Button(this).apply {
             text = tr("মোবাইল নম্বর দিয়ে এগিয়ে যান", "Continue with phone number", "المتابعة برقم الهاتف", "फ़ोन नंबर से जारी रखें", "فون نمبر کے ساتھ جاری رکھیں", "Continuar con el teléfono", "Continuer avec le téléphone", "Continuar com telefone", "Lanjutkan dengan nomor telepon", "使用手机号继续", "Telefon numarasıyla devam et", "Продолжить с номером телефона")
             isEnabled = role.isNotEmpty()
