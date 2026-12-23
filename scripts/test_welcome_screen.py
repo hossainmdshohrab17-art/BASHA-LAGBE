@@ -45,6 +45,26 @@ with tempfile.TemporaryDirectory() as tmp:
     assert launchers == [".WelcomeActivity"], launchers
     welcome = module / "src" / "main" / "java" / "com" / "bashalagbe" / "app" / "WelcomeActivity.kt"
     source = welcome.read_text(encoding="utf-8")
+    main_activity = module / "src" / "main" / "java" / "com" / "bashalagbe" / "app" / "MainActivity.kt"
+    main_activity.write_text('''package com.bashalagbe.app
+import android.content.Context
+class MainActivity {
+    private var language = "bn"
+    private fun onCreate() {
+        language = getPreferences(Context.MODE_PRIVATE).getString("language", if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en") ?: if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en"
+        showHome()
+        if (auth.currentUser != null) loadMe()
+    }
+    private fun showLogin() { button(bn("ফিরে যান", "Back")) { showHome() } }
+}
+''', encoding="utf-8")
+    subprocess.run([sys.executable, str(SCRIPT), str(root)], check=True, capture_output=True, text=True)
+    main_source = main_activity.read_text(encoding="utf-8")
+    for marker in ('getStringExtra("BASHA_LAGBE_LANGUAGE")', 'getStringExtra("BASHA_LAGBE_ENTRY_INTENT")', 'getBooleanExtra("BASHA_LAGBE_REQUIRE_PHONE_AUTH"', 'putString("entry_intent"', 'if (phoneAuthRequired && auth.currentUser == null) showLogin() else showHome()', 'Verify your phone first.'):
+        assert marker in main_source, f"MainActivity welcome handoff missing: {marker}"
+    subprocess.run([sys.executable, str(SCRIPT), str(root)], check=True, capture_output=True, text=True)
+    assert main_source.count("BASHA_LAGBE_WELCOME_HANDOFF_V1") == 1
+
     for expected in ("Welcome", "বাংলা", "I need a home", "I want to rent out", "BASHA_LAGBE_REQUIRE_PHONE_AUTH", "No email required"):
         assert expected in source, f"Missing welcome feature marker: {expected}"
     assert source.count("class WelcomeActivity") == 1
