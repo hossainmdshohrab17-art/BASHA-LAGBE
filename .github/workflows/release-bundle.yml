@@ -185,10 +185,26 @@ jobs:
             reason="Owner signing-keystore secrets are not configured."
           else
             HEALTH_URL="${API_BASE_URL%/}/health"
-            if ! # Render Free services sleep after 15 minutes; allow a cold start (~1 minute) before failing the release gate.
-          curl --fail --silent --show-error --location --retry 20 --retry-all-errors --retry-delay 5 --retry-max-time 180 --connect-timeout 10 --max-time 30 "$HEALTH_URL"; then
+            HEALTH_BODY="$RUNNER_TEMP/bashalagbe-health-response.json"
+            # Capture curl's exit code, HTTP status, and response separately. Render may return a
+            # useful JSON body even when a proxy/redirect/transport failure makes curl non-zero.
+            if HEALTH_HTTP_CODE="$(curl --silent --show-error --location --retry 20 --retry-all-errors --retry-delay 5 --retry-max-time 180 --connect-timeout 10 --max-time 30 --output "$HEALTH_BODY" --write-out '%{http_code}' "$HEALTH_URL")"; then
+              HEALTH_CURL_EXIT=0
+            else
+              HEALTH_CURL_EXIT=$?
+            fi
+            if [[ "$HEALTH_CURL_EXIT" -ne 0 || ! "$HEALTH_HTTP_CODE" =~ ^2[0-9][0-9]$ ]]; then
               ready=false
-              reason="Production API health check failed."
+              reason="Production API health check failed (curl_exit=$HEALTH_CURL_EXIT, http_status=${HEALTH_HTTP_CODE:-unknown})."
+              echo "Health-check response (first 500 chars):"
+              head -c 500 "$HEALTH_BODY" 2>/dev/null || true
+              echo
+            elif ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); sys.exit(0 if d.get("ok") is True and d.get("database") == "connected" else 1)' "$HEALTH_BODY"; then
+              ready=false
+              reason="Production API health endpoint did not confirm ok=true and database=connected."
+              echo "Health-check response (first 500 chars):"
+              head -c 500 "$HEALTH_BODY" 2>/dev/null || true
+              echo
             else
               KEYSTORE_FILE="$RUNNER_TEMP/bashalagbe-release.keystore"
               KEYSTORE_DIAG="$RUNNER_TEMP/bashalagbe-keytool-diagnostic.txt"
