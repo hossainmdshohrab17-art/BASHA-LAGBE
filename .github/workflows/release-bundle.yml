@@ -149,7 +149,7 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_ALIAS: ${{ steps.release_guard.outputs.key_alias }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
@@ -184,12 +184,31 @@ jobs:
               elif ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null 2>"$KEYSTORE_DIAG"; then
                 ready=false
                 reason="Keystore could not be opened. Check ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD; the uploaded file must be a keystore containing a private key, not a standalone certificate."
-              elif ! keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >"$KEYSTORE_DIAG" 2>&1; then
-                ready=false
-                reason="Keystore opened, but ANDROID_KEY_ALIAS was not found. Set it to the exact alias shown by keytool for this keystore."
-              elif ! grep -q "Entry type: PrivateKeyEntry" "$KEYSTORE_DIAG"; then
-                ready=false
-                reason="The selected alias is not a PrivateKeyEntry. A certificate-only entry cannot sign an Android App Bundle; provide the original keystore with its private key."
+              else
+                # Prefer the configured alias, but safely auto-detect when the keystore has exactly one private-key entry.
+                if ! keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" >"$KEYSTORE_DIAG" 2>&1; then
+                  ready=false
+                  reason="Keystore password is incorrect or the keystore is damaged. Recheck ANDROID_KEYSTORE_PASSWORD and confirm this is the original upload.jks."
+                else
+                  mapfile -t PRIVATE_ALIASES < <(awk '/^Alias name: /{a=substr($0,13)} /^Entry type: PrivateKeyEntry$/{if(a!="") print a; a=""}' "$KEYSTORE_DIAG")
+                  SELECTED_ALIAS=""
+                  if [[ -n "$ANDROID_KEY_ALIAS" ]] && keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >"$RUNNER_TEMP/selected-alias.txt" 2>&1 && grep -q "Entry type: PrivateKeyEntry" "$RUNNER_TEMP/selected-alias.txt"; then
+                    SELECTED_ALIAS="$ANDROID_KEY_ALIAS"
+                  elif [[ ${#PRIVATE_ALIASES[@]} -eq 1 ]]; then
+                    SELECTED_ALIAS="${PRIVATE_ALIASES[0]}"
+                    echo "ANDROID_KEY_ALIAS was missing or mismatched; safely selected the only PrivateKeyEntry alias."
+                  elif [[ ${#PRIVATE_ALIASES[@]} -eq 0 ]]; then
+                    ready=false
+                    reason="Keystore opened, but it contains no PrivateKeyEntry. The file is not a usable Android signing keystore."
+                  else
+                    ready=false
+                    reason="Keystore has multiple private-key aliases. Set ANDROID_KEY_ALIAS to the intended upload-key alias in GitHub Actions secrets."
+                  fi
+                  if [[ "$ready" == true ]]; then
+                    echo "key_alias=$SELECTED_ALIAS" >> "$GITHUB_OUTPUT"
+                    echo "Signing keystore and private-key alias verified."
+                  fi
+                fi
               fi
             fi
           fi
