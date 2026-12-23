@@ -54,6 +54,13 @@ for path, source in text_by_file.items():
         print("MAINACTIVITY_INITIALIZATION_CONTEXT_BEGIN")
         print("\\n".join(f"{j+1}: {lines[j]}" for j in range(min(len(lines), 135))))
         print("MAINACTIVITY_INITIALIZATION_CONTEXT_END")
+        for term in ("private fun showHome", "private fun showLogin", "private fun showListings"):
+            for i, line in enumerate(lines):
+                if term in line:
+                    lo, hi = max(0, i - 4), min(len(lines), i + 22)
+                    print(f"--- {path.relative_to(root)}:{lo+1}-{hi} ({term}) ---")
+                    print("\\n".join(f"{j+1}: {lines[j]}" for j in range(lo, hi)))
+                    break
         print("MAINACTIVITY_AUTH_CONTEXT_BEGIN")
         for i, line in enumerate(lines):
             if re.search(r"PhoneAuthProvider|verifyPhoneNumber|signInWithCredential|FirebaseAuth|onCreate|setContentView|setContent", line, re.I):
