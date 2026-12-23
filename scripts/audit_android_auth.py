@@ -68,7 +68,7 @@ for path, source in text_by_file.items():
                 print(f"--- {path.relative_to(root)}:{lo+1}-{hi} ---")
                 print("\\n".join(f"{j+1}: {lines[j]}" for j in range(lo, hi)))
         print("MAINACTIVITY_AUTH_CONTEXT_END")
-out.write_text(json.dumps(checks, indent=2) + "\\n", encoding="utf-8")
+out.write_text(json.dumps(checks, indent=2) + "\n", encoding="utf-8")
 print("ANDROID AUTH STATIC AUDIT")
 for key, value in checks.items():
     print(f"{key}: {json.dumps(value, ensure_ascii=False)}")
