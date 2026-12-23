@@ -235,4 +235,52 @@ class WelcomeActivity : Activity() {
 }
 '''.replace("__PACKAGE__", package).replace("__TARGET__", target_class)
 (java_dir / "WelcomeActivity.kt").write_text(source, encoding="utf-8")
+
+# Wire the welcome handoff into the actual Android entry activity. The selected
+# intent is stored separately from the server-controlled account role.
+main_candidates = list(java_dir.rglob("MainActivity.kt"))
+if len(main_candidates) != 1:
+    raise SystemExit(f"WELCOME PATCH: expected exactly one MainActivity.kt under {java_dir}, found {len(main_candidates)}")
+main_activity = main_candidates[0]
+main_text = main_activity.read_text(encoding="utf-8")
+if "BASHA_LAGBE_WELCOME_HANDOFF_V1" not in main_text:
+    old_oncreate = '''        language = getPreferences(Context.MODE_PRIVATE).getString("language", if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en") ?: if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en"
+        showHome()
+        if (auth.currentUser != null) loadMe()'''
+    new_oncreate = '''        // BASHA_LAGBE_WELCOME_HANDOFF_V1
+        val welcomePrefs = getPreferences(Context.MODE_PRIVATE)
+        val incomingLanguage = intent.getStringExtra("BASHA_LAGBE_LANGUAGE")
+        val savedLanguage = incomingLanguage?.takeIf { it.matches(Regex("[a-z]{2}")) }
+            ?: welcomePrefs.getString("language", if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en")
+        language = savedLanguage ?: "en"
+        welcomePrefs.edit().putString("language", language).apply()
+        val incomingIntent = intent.getStringExtra("BASHA_LAGBE_ENTRY_INTENT")
+        if (incomingIntent == "find" || incomingIntent == "rent") {
+            welcomePrefs.edit().putString("entry_intent", incomingIntent).apply()
+        }
+        phoneAuthRequired = intent.getBooleanExtra(
+            "BASHA_LAGBE_REQUIRE_PHONE_AUTH",
+            welcomePrefs.getBoolean("phone_auth_required", false)
+        )
+        welcomePrefs.edit().putBoolean("phone_auth_required", phoneAuthRequired).apply()
+        if (phoneAuthRequired && auth.currentUser == null) showLogin() else showHome()
+        if (auth.currentUser != null) loadMe()'''
+    if old_oncreate not in main_text:
+        raise SystemExit("WELCOME PATCH: MainActivity onCreate anchor not found; refusing unsafe edit")
+    main_text = main_text.replace(old_oncreate, new_oncreate, 1)
+    field_anchor = '    private var language = "bn"'
+    if field_anchor not in main_text:
+        raise SystemExit("WELCOME PATCH: MainActivity language field anchor not found")
+    main_text = main_text.replace(field_anchor, field_anchor + '\\n    private var phoneAuthRequired = false', 1)
+    back_anchor = 'button(bn("ফিরে যান", "Back")) { showHome() }'
+    if back_anchor not in main_text:
+        raise SystemExit("WELCOME PATCH: phone sign-in back button anchor not found")
+    main_text = main_text.replace(back_anchor, 'button(bn("ফিরে যান", "Back")) { if (phoneAuthRequired && auth.currentUser == null) toast(bn("আগে মোবাইল OTP যাচাই করুন।", "Verify your phone first.")) else showHome() }', 1)
+    main_activity.write_text(main_text, encoding="utf-8")
+else:
+    # Idempotence guard: do not silently accept a partially applied patch.
+    for marker in ('getStringExtra("BASHA_LAGBE_LANGUAGE")', 'getStringExtra("BASHA_LAGBE_ENTRY_INTENT")', 'getBooleanExtra("BASHA_LAGBE_REQUIRE_PHONE_AUTH"'):
+        if marker not in main_text:
+            raise SystemExit("WELCOME PATCH: incomplete existing MainActivity handoff")
+
 print("Welcome patch applied:", manifest, "namespace=", package, "existing target=", target_class)
