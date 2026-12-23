@@ -4,26 +4,13 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1]).resolve()
-matches = list(root.rglob("MainActivity.kt"))
-if len(matches) != 1:
-    raise SystemExit(f"PHONE THEME: expected exactly one MainActivity.kt, found {len(matches)}")
-path = matches[0]
-source = path.read_text(encoding="utf-8")
-marker = "BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V1"
-if marker in source:
-    if source.count(marker) != 1:
-        raise SystemExit("PHONE THEME: duplicate theme marker; refusing ambiguous source")
-    if "applyPhoneAuthTheme()" not in source:
-        raise SystemExit("PHONE THEME: incomplete prior application")
-    print("Phone sign-in navy theme already applied.")
-    raise SystemExit(0)
+matches = sorted(root.rglob("MainActivity.kt"))
+if not matches:
+    raise SystemExit("PHONE THEME: no MainActivity.kt found")
 
 login_anchor = '        base(bn("মোবাইল নম্বর দিয়ে লগইন", "Phone sign-in"))'
 otp_anchor = '        base(bn("OTP যাচাই", "Verify OTP")); label(bn("SMS-এ পাওয়া কোড", "SMS verification code")); val code=field("123456",true)'
-if source.count(login_anchor) != 1:
-    raise SystemExit("PHONE THEME: phone sign-in screen anchor missing or ambiguous")
-if source.count(otp_anchor) != 1:
-    raise SystemExit("PHONE THEME: OTP screen anchor missing or ambiguous")
+marker = "BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V1"
 
 helper = r'''    // BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V1
     private fun applyPhoneAuthTheme() {
@@ -54,8 +41,33 @@ helper = r'''    // BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V1
     }
 
 '''
-source = source.replace('    private fun showLogin() {', helper + '    private fun showLogin() {', 1)
-source = source.replace(login_anchor, login_anchor + '\n        applyPhoneAuthTheme()', 1)
-source = source.replace(otp_anchor, '        base(bn("OTP যাচাই", "Verify OTP")); applyPhoneAuthTheme(); label(bn("SMS-এ পাওয়া কোড", "SMS verification code")); val code=field("123456",true)', 1)
-path.write_text(source, encoding="utf-8")
-print("Phone sign-in and OTP navy theme applied:", path)
+
+updated = 0
+for path in matches:
+    source = path.read_text(encoding="utf-8")
+    if marker in source:
+        if source.count(marker) != 1 or "private fun applyPhoneAuthTheme()" not in source:
+            raise SystemExit(f"PHONE THEME: duplicate or incomplete prior application in {path}")
+        if source.count("body.post { applyPhoneAuthTheme() }") != 2:
+            raise SystemExit(f"PHONE THEME: expected deferred styling on both auth screens in {path}")
+        print("Phone sign-in navy theme already applied:", path)
+        continue
+
+    if source.count(login_anchor) != 1:
+        raise SystemExit(f"PHONE THEME: phone sign-in screen anchor missing or ambiguous in {path}")
+    if source.count(otp_anchor) != 1:
+        raise SystemExit(f"PHONE THEME: OTP screen anchor missing or ambiguous in {path}")
+
+    source = source.replace("    private fun showLogin() {", helper + "    private fun showLogin() {", 1)
+    source = source.replace(login_anchor, login_anchor + "\n        body.post { applyPhoneAuthTheme() }", 1)
+    source = source.replace(
+        otp_anchor,
+        '        base(bn("OTP যাচাই", "Verify OTP")); body.post { applyPhoneAuthTheme() }; label(bn("SMS-এ পাওয়া কোড", "SMS verification code")); val code=field("123456",true)',
+        1,
+    )
+    path.write_text(source, encoding="utf-8")
+    updated += 1
+    print("Phone sign-in and OTP navy theme applied:", path)
+
+if updated == 0:
+    print(f"Phone sign-in navy theme already applied to all {len(matches)} MainActivity.kt file(s).")
