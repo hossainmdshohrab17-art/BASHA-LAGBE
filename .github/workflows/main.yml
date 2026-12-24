@@ -277,7 +277,9 @@ jobs:
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_phone_auth_theme.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_app_form_theme.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_home_dashboard.py "$RUNNER_TEMP/android-source"
           python3 scripts/test_app_form_theme.py
+          python3 scripts/test_home_dashboard.py
           python3 scripts/test_welcome_screen.py
           python3 scripts/test_phone_auth_theme.py
           # Offline demo is intentionally excluded from the production app.
