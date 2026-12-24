@@ -67,6 +67,9 @@ class MainActivity {
     main_source = main_activity.read_text(encoding="utf-8")
     for expected in ("Welcome", "বাংলা", "I need a home", "I want to rent out", "BASHA_LAGBE_REQUIRE_PHONE_AUTH", "No email required"):
         assert expected in source, f"Missing welcome feature marker: {expected}"
+    for expected in ("Color.rgb(246, 249, 252)", "Color.rgb(20, 82, 220)", "Color.rgb(22, 166, 82)"):
+        assert expected in source, f"Missing blue/white/green design marker: {expected}"
+    assert "OfflineDemoActivity" not in source and "BASHA_LAGBE_OFFLINE_DEMO_ENTRY_V1" not in source
     for marker in ('getStringExtra("BASHA_LAGBE_LANGUAGE")', 'getStringExtra("BASHA_LAGBE_ENTRY_INTENT")', 'BASHA_LAGBE_REQUIRE_PHONE_AUTH', 'putString("entry_intent"', 'if (phoneAuthRequired && auth.currentUser == null) showLogin()', 'putBoolean("completed", false)', 'import android.content.Intent', 'WelcomeActivity::class.java'):
         assert marker in main_source, f"MainActivity welcome handoff missing: {marker}"
     assert main_source.count("BASHA_LAGBE_WELCOME_HANDOFF_V1") == 1
