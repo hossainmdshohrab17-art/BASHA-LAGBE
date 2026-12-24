@@ -271,13 +271,12 @@ jobs:
           # Apply the same password-only Super Admin and welcome handoff patches to the actual APK/AAB input.
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
-          python3 scripts/patch_offline_demo.py "$RUNNER_TEMP/android-source"
-          python3 scripts/test_offline_demo.py "$RUNNER_TEMP/android-source"
-          # Temporary source-review artifact: lets us inspect the exact patched Android code
-          # before implementing and building the offline demo mode.
-          mkdir -p "$RUNNER_TEMP/offline-review"
-          cp -r "$RUNNER_TEMP/android-source" "$RUNNER_TEMP/offline-review/android-source"
-          echo "Prepared patched Android source for offline-mode review."
+          python3 scripts/test_welcome_screen.py
+          # Offline demo is intentionally excluded from the production app.
+          if grep -R -n -E 'OfflineDemoActivity|BASHA_LAGBE_OFFLINE_DEMO_ENTRY_V1|ইন্টারনেট ছাড়াই ডেমো দেখুন' "$RUNNER_TEMP/android-source"; then
+            echo "ERROR: offline demo source/entry found in production Android input."
+            exit 1
+          fi
           # Audit the FINAL patched Android source, not the untouched archive; fail closed on missing handoff.
           python3 scripts/audit_android_auth.py "$RUNNER_TEMP/android-source" "$RUNNER_TEMP/android-auth-audit.json"
           cat "$RUNNER_TEMP/android-auth-audit.json" >> "$GITHUB_STEP_SUMMARY"
