@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression test for the phone sign-in and OTP navy theme patch."""
+"""Regression test for phone sign-in and OTP navy theme and typography."""
 from pathlib import Path
 import subprocess
 import sys
@@ -35,20 +35,20 @@ with tempfile.TemporaryDirectory() as tmp:
     for target in targets:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(FIXTURE, encoding="utf-8")
-
     for _ in range(2):
         result = subprocess.run([sys.executable, str(SCRIPT), str(root)], capture_output=True, text=True)
         if result.returncode:
             raise AssertionError(result.stdout + result.stderr)
-
     for target in targets:
         source = target.read_text(encoding="utf-8")
-        assert source.count("BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V1") == 1
+        assert source.count("BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V2") == 1
         assert source.count("private fun applyPhoneAuthTheme()") == 1
         assert source.count("body.post { applyPhoneAuthTheme() }") == 2
         assert "Color.rgb(7, 24, 56)" in source
         assert "Color.rgb(17, 39, 77)" in source
         assert "view.setTextColor(Color.WHITE)" in source
-        assert "view.setHintTextColor(Color.rgb(196, 210, 230))" in source
-
-print("Phone auth navy theme regression test: PASS (two source copies; idempotent; deferred styling on sign-in + OTP; white text; navy controls).")
+        assert "view.textSize = if (heading) 22f else 16f" in source
+        assert "android.graphics.Typeface.BOLD" in source
+        assert "view.minimumHeight = dp(56)" in source
+        assert "params.topMargin = maxOf(params.topMargin, dp(6))" in source
+print("Phone auth theme regression test: PASS (both source trees; idempotent; white text; navy surfaces; 22sp bold heading; 16sp controls; spacing and input sizing).")
