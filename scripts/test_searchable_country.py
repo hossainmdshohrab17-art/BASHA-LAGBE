@@ -17,7 +17,7 @@ class MainActivity {
         label("Phone")
         button("Send OTP") {
             val selected = regions.getOrNull(countrySpinner.selectedItemPosition)
-            if (selected == null) { toast("Select country"); return@button }
+            if (selected == null) { toast(bn("দেশ নির্বাচন করুন", "Select a country")); return@button }
         }
     }
 }
