@@ -244,7 +244,11 @@ if len(main_candidates) != 1:
 main_activity = main_candidates[0]
 main_text = main_activity.read_text(encoding="utf-8")
 if "import android.content.Intent" not in main_text:
-    main_text = re.sub(r"^(package [^\\n]+\\n)", r"\\1\\nimport android.content.Intent\\n", main_text, count=1, flags=re.MULTILINE)
+    package_line = re.search(r"(?m)^package [^\\n]+$", main_text)
+    if package_line is None:
+        raise SystemExit("WELCOME PATCH: MainActivity package declaration not found")
+    insert_at = package_line.end()
+    main_text = main_text[:insert_at] + "\\n\\nimport android.content.Intent" + main_text[insert_at:]
 if "BASHA_LAGBE_WELCOME_HANDOFF_V1" not in main_text:
     old_oncreate = '''        language = getPreferences(Context.MODE_PRIVATE).getString("language", if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en") ?: if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en"
         showHome()
