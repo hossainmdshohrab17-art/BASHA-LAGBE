@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply consistent navy form-field styling across every MainActivity screen."""
+"""Apply the BASHA LAGBE light form theme without flattening action colors."""
 from pathlib import Path
 import sys
 
@@ -8,8 +8,8 @@ files = sorted(root.rglob("MainActivity.kt"))
 if not files:
     raise SystemExit("APP FORM THEME: MainActivity.kt not found")
 
-marker = "BASHA_LAGBE_APP_FORM_THEME_V1"
-helper = r'''    // BASHA_LAGBE_APP_FORM_THEME_V1
+marker = "BASHA_LAGBE_APP_FORM_THEME_V2"
+helper = r'''    // BASHA_LAGBE_APP_FORM_THEME_V2
     private fun styleAppFormTree(view: android.view.View) {
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
@@ -20,13 +20,13 @@ helper = r'''    // BASHA_LAGBE_APP_FORM_THEME_V1
         }
         when (view) {
             is android.widget.EditText -> {
-                view.setTextColor(android.graphics.Color.WHITE)
-                view.setHintTextColor(android.graphics.Color.rgb(190, 207, 230))
+                view.setTextColor(android.graphics.Color.rgb(18, 54, 112))
+                view.setHintTextColor(android.graphics.Color.rgb(112, 128, 148))
                 view.textSize = 16f
                 view.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                 view.minHeight = dp(54)
                 view.setPadding(dp(15), dp(12), dp(15), dp(12))
-                view.background = rounded(android.graphics.Color.rgb(17, 39, 77), android.graphics.Color.rgb(108, 142, 190))
+                view.background = rounded(android.graphics.Color.WHITE, android.graphics.Color.rgb(205, 218, 234))
             }
             is android.widget.Button -> {
                 view.setTextColor(android.graphics.Color.WHITE)
@@ -35,7 +35,7 @@ helper = r'''    // BASHA_LAGBE_APP_FORM_THEME_V1
                 view.gravity = android.view.Gravity.CENTER
                 view.minHeight = dp(50)
                 view.setPadding(dp(16), dp(11), dp(16), dp(11))
-                view.background = rounded(android.graphics.Color.rgb(25, 61, 105))
+                // Preserve the screen's existing blue/green action tint.
                 view.isAllCaps = false
             }
         }
@@ -56,20 +56,24 @@ for path in files:
     if marker in source:
         if source.count(marker) != 1 or "override fun setContentView(view: android.view.View?)" not in source:
             raise SystemExit(f"APP FORM THEME: incomplete or duplicate patch in {path}")
-        print("App-wide form theme already present:", path)
+        print("App-wide light form theme already present:", path)
         continue
-    if "override fun setContentView(view: android.view.View?)" in source:
-        raise SystemExit(f"APP FORM THEME: setContentView override already exists; manual merge required in {path}")
-    # Insert inside the MainActivity class, immediately before its first screen renderer.
-    anchors = ["    private fun showHome(", "    private fun showLogin(", "    override fun onCreate("]
-    positions = [source.find(a) for a in anchors if source.find(a) >= 0]
-    if not positions:
-        raise SystemExit(f"APP FORM THEME: safe insertion point not found in {path}")
-    pos = min(positions)
-    source = source[:pos] + helper + source[pos:]
+    old_marker = "BASHA_LAGBE_APP_FORM_THEME_V1"
+    if old_marker in source:
+        start = source.index("    // " + old_marker)
+        end = source.index("    private fun showHome(", start)
+        source = source[:start] + helper + source[end:]
+    else:
+        if "override fun setContentView(view: android.view.View?)" in source:
+            raise SystemExit(f"APP FORM THEME: setContentView override already exists; manual merge required in {path}")
+        anchors = ["    private fun showHome(", "    private fun showLogin(", "    override fun onCreate("]
+        positions = [source.find(a) for a in anchors if source.find(a) >= 0]
+        if not positions:
+            raise SystemExit(f"APP FORM THEME: safe insertion point not found in {path}")
+        source = source[:min(positions)] + helper + source[min(positions):]
     path.write_text(source, encoding="utf-8")
     changed += 1
-    print("Applied app-wide form field and button styling:", path)
+    print("Applied light form fields while preserving action colors:", path)
 
 if changed == 0:
-    print("App-wide form theme already applied to all MainActivity.kt files.")
+    print("App-wide light form theme already applied to all MainActivity.kt files.")
