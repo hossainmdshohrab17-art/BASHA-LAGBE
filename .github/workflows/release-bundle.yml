@@ -12,6 +12,10 @@ on:
       - "scripts/patch_welcome_screen.py"
       - "scripts/test_welcome_screen.py"
       - "scripts/audit_android_auth.py"
+      - "scripts/patch_phone_auth_theme.py"
+      - "scripts/test_phone_auth_theme.py"
+      - "scripts/patch_app_form_theme.py"
+      - "scripts/test_app_form_theme.py"
 
 permissions:
   contents: read
