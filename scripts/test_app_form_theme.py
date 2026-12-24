@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "is android.widget.Button" in source
     assert "view.setTextColor(android.graphics.Color.WHITE)" in source
     assert "view.minHeight = dp(54)" in source
+    assert "view.isSingleLine = false" not in source  # preserve phone/OTP input behavior
     assert "view.textSize = 16f" in source
     assert "view.post { styleAppFormTree(view) }" in source
 print("App-wide form theme regression: PASS (global screen hook, text inputs, buttons, sizing, typography, idempotence).")
