@@ -10,20 +10,22 @@ if not matches:
 
 login_anchor = '        base(bn("মোবাইল নম্বর দিয়ে লগইন", "Phone sign-in"))'
 otp_anchor = '        base(bn("OTP যাচাই", "Verify OTP")); label(bn("SMS-এ পাওয়া কোড", "SMS verification code")); val code=field("123456",true)'
-marker = "BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V2"
+marker = "BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V3"
 
-helper = r'''    // BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V2
+helper = r'''    // BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V3
     private fun applyPhoneAuthTheme() {
         val navy = Color.rgb(7, 24, 56)
         val fieldNavy = Color.rgb(17, 39, 77)
         val controlNavy = Color.rgb(25, 61, 105)
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-
+        fun rounded(fill: Int, stroke: Int = 0) = android.graphics.drawable.GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = 14f * density
+            if (stroke > 0) setStroke(dp(1), stroke)
+        }
         body.setBackgroundColor(navy)
         (body.parent as? android.view.View)?.setBackgroundColor(navy)
-        body.minimumHeight = resources.displayMetrics.heightPixels
-
         fun styleTree(parent: android.view.ViewGroup) {
             for (index in 0 until parent.childCount) {
                 val view = parent.getChildAt(index)
@@ -32,45 +34,48 @@ helper = r'''    // BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V2
                         view.setTextColor(Color.WHITE)
                         view.textSize = 16f
                         view.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-                        view.minimumHeight = dp(52)
+                        view.gravity = android.view.Gravity.CENTER
                         view.setPadding(dp(18), dp(12), dp(18), dp(12))
-                        view.backgroundTintList = android.content.res.ColorStateList.valueOf(controlNavy)
+                        view.background = rounded(controlNavy)
                     }
                     is EditText -> {
                         view.setTextColor(Color.WHITE)
                         view.setHintTextColor(Color.rgb(196, 210, 230))
                         view.textSize = 16f
                         view.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-                        view.minimumHeight = dp(56)
                         view.setPadding(dp(16), dp(14), dp(16), dp(14))
-                        view.background = android.graphics.drawable.GradientDrawable().apply {
-                            setColor(fieldNavy)
-                            cornerRadius = 14f * density
-                            setStroke(dp(1.5f.toInt()), Color.rgb(108, 142, 190))
-                        }
+                        view.background = rounded(fieldNavy, Color.rgb(108, 142, 190))
                     }
                     is TextView -> {
                         view.setTextColor(Color.WHITE)
-                        val heading = view === body.getChildAt(0)
-                        view.textSize = if (heading) 22f else 16f
-                        view.typeface = android.graphics.Typeface.create(
-                            if (heading) "sans-serif" else "sans-serif-medium",
-                            if (heading) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
-                        )
+                        val title = view.text?.toString()?.trim().orEmpty()
+                        val heading = title == "Phone sign-in" || title == "Verify OTP" || title == "মোবাইল নম্বর দিয়ে লগইন" || title == "OTP যাচাই"
+                        view.textSize = if (heading) 24f else 16f
+                        view.typeface = android.graphics.Typeface.create("sans-serif", if (heading) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                         view.letterSpacing = 0.01f
-                        view.setLineSpacing(dp(3).toFloat(), 1.0f)
                     }
                 }
-                val params = view.layoutParams
-                if (params is android.view.ViewGroup.MarginLayoutParams) {
-                    params.topMargin = maxOf(params.topMargin, dp(6))
-                    params.bottomMargin = maxOf(params.bottomMargin, dp(6))
-                    view.layoutParams = params
+                val lp = view.layoutParams
+                if (lp is android.view.ViewGroup.MarginLayoutParams) {
+                    if (view is Button) {
+                        lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                        lp.height = dp(52)
+                        lp.topMargin = maxOf(lp.topMargin, dp(10))
+                        lp.bottomMargin = maxOf(lp.bottomMargin, dp(10))
+                    } else if (view is EditText) {
+                        lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                        lp.height = dp(56)
+                        lp.topMargin = maxOf(lp.topMargin, dp(6))
+                        lp.bottomMargin = maxOf(lp.bottomMargin, dp(10))
+                    }
+                    view.layoutParams = lp
                 }
                 if (view is android.view.ViewGroup) styleTree(view)
             }
         }
         styleTree(body)
+        body.requestLayout()
+        body.invalidate()
     }
 
 '''
