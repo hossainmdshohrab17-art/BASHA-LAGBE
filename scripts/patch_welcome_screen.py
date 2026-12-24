@@ -244,7 +244,7 @@ if len(main_candidates) != 1:
 main_activity = main_candidates[0]
 main_text = main_activity.read_text(encoding="utf-8")
 if "import android.content.Intent" not in main_text:
-    package_line = re.search(r"(?m)^package [^\\n]+$", main_text)
+    package_line = re.search(r"(?m)^package [^\n]+$", main_text)
     if package_line is None:
         raise SystemExit("WELCOME PATCH: MainActivity package declaration not found")
     insert_at = package_line.end()
