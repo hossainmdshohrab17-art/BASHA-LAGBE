@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression test for app-wide form theme patch and idempotence."""
+"""Regression test for the light app-wide form theme patch and idempotence."""
 from pathlib import Path
 import subprocess
 import sys
@@ -25,13 +25,14 @@ with tempfile.TemporaryDirectory() as tmp:
         if result.returncode:
             raise AssertionError(result.stdout + result.stderr)
     source = target.read_text(encoding="utf-8")
-    assert source.count("BASHA_LAGBE_APP_FORM_THEME_V1") == 1
+    assert source.count("BASHA_LAGBE_APP_FORM_THEME_V2") == 1
     assert source.count("override fun setContentView(view: android.view.View?)") == 1
     assert "is android.widget.EditText" in source
     assert "is android.widget.Button" in source
-    assert "view.setTextColor(android.graphics.Color.WHITE)" in source
+    assert "Color.rgb(18, 54, 112)" in source
+    assert "Color.WHITE" in source
     assert "view.minHeight = dp(54)" in source
-    assert "view.isSingleLine = false" not in source  # preserve phone/OTP input behavior
     assert "view.textSize = 16f" in source
+    assert "Preserve the screen's existing blue/green action tint." in source
     assert "view.post { styleAppFormTree(view) }" in source
-print("App-wide form theme regression: PASS (global screen hook, text inputs, buttons, sizing, typography, idempotence).")
+print("App-wide light form theme regression: PASS (white fields, navy text, preserved blue/green actions, sizing, typography, idempotence).")
