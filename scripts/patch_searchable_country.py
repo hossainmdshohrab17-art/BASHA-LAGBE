@@ -10,12 +10,12 @@ for p in files:
  marker="BASHA_LAGBE_SEARCHABLE_COUNTRY_V1"
  if marker in s:
   print("Searchable country selector already applied"); continue
- old='''        val countrySpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
-                regions.map { (region, name, code) -> "${region.flagEmoji()}  $name (+$code)" })
-            setSelection(selectedStart)
-        }
-        body.addView(countrySpinner, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(8) })'''
+ start=s.find("        val countrySpinner = Spinner(this).apply {")
+ if start < 0: raise SystemExit(f"country spinner start not found in {p}")
+ end_marker="        body.addView(countrySpinner, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(8) })"
+ end=s.find(end_marker,start)
+ if end < 0: raise SystemExit(f"country spinner end not found in {p}")
+ end += len(end_marker)
  new='''        // BASHA_LAGBE_SEARCHABLE_COUNTRY_V1
         val countryLabels = regions.map { (region, name, code) -> "${region.flagEmoji()}  $name (+$code)" }
         var selectedCountry = regions.getOrNull(selectedStart) ?: regions.first()
@@ -32,15 +32,14 @@ for p in files:
             }
         }
         body.addView(countryPicker, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(8) })'''
- if old not in s: raise SystemExit(f"country spinner block not found in {p}")
- s=s.replace(old,new,1)
- old2='''            val selected = regions.getOrNull(countrySpinner.selectedItemPosition)
+ s=s[:start]+new+s[end:]
+ old='''            val selected = regions.getOrNull(countrySpinner.selectedItemPosition)
             if (selected == null) { toast(bn("দেশ নির্বাচন করুন", "Select a country")); return@button }'''
  new2='''            val selected = selectedCountry
             if (countryLabels.indexOf(countryPicker.text.toString()) < 0) {
                 toast(bn("তালিকা থেকে একটি দেশ নির্বাচন করুন।", "Choose a country from the list.")); return@button
             }'''
- if old2 not in s: raise SystemExit(f"selected country logic not found in {p}")
- s=s.replace(old2,new2,1)
+ if old not in s: raise SystemExit(f"country selection logic not found in {p}")
+ s=s.replace(old,new2,1)
  p.write_text(s,encoding="utf-8")
  print("Applied searchable global country picker:",p)
