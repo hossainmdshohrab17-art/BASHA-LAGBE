@@ -44,9 +44,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert source.count("BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V3") == 1
         assert source.count("private fun applyPhoneAuthTheme()") == 1
         assert source.count("body.post { applyPhoneAuthTheme() }") == 2
-        assert "params.height = dp(52)" in source
-        assert "params.height = dp(56)" in source
-        assert "params.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT" in source
+        assert "lp.height = dp(52)" in source
+        assert "lp.height = dp(56)" in source
+        assert "lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT" in source
         assert "view.background = rounded(controlNavy)" in source
         assert "view.setTextColor(Color.WHITE)" in source
         assert "view.textSize = if (heading) 24f else 16f" in source
