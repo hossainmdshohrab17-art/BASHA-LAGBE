@@ -52,4 +52,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert "view.textSize = if (heading) 24f else 16f" in source
         assert "android.graphics.Typeface.BOLD" in source
         assert "body.requestLayout()" in source
+        assert "view.isSingleLine = false" not in source
+        assert "view.setSingleLine(false)" not in source
+        assert "view.inputType =" not in source
 print("Phone auth v3 regression: PASS (two source trees; idempotent; explicit full-width button height; input height; white text; navy backgrounds; typography).")
