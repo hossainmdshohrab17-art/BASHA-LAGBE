@@ -146,7 +146,12 @@ class WelcomeActivity : Activity() {
             setPadding(dp(22), dp(26), dp(22), dp(24))
             setBackgroundColor(bg)
         }
-        val scroll = ScrollView(this).apply { addView(root) }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(bg)
+            addView(root, ScrollView.LayoutParams(-1, -2))
+        }
+        window.decorView.setBackgroundColor(bg)
         setContentView(scroll)
 
         val brand = TextView(this).apply {
@@ -163,7 +168,23 @@ class WelcomeActivity : Activity() {
 
         root.addView(label(tr("ভাষা নির্বাচন করুন", "Choose your language", "اختر لغتك", "अपनी भाषा चुनें", "اپنی زبان منتخب کریں", "Elige tu idioma", "Choisissez votre langue", "Escolha seu idioma", "Pilih bahasa", "选择语言", "Dilinizi seçin", "Выберите язык"), 15f, navy, true), marginTop(28))
         val spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@WelcomeActivity, android.R.layout.simple_spinner_dropdown_item, languages.map { it.nativeName })
+            adapter = object : ArrayAdapter<String>(this@WelcomeActivity, android.R.layout.simple_spinner_item, languages.map { it.nativeName }) {
+                override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View =
+                    TextView(this@WelcomeActivity).apply {
+                        text = languages[position].nativeName
+                        textSize = 16f
+                        setTextColor(Color.rgb(18, 54, 112))
+                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                    }
+                override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View =
+                    TextView(this@WelcomeActivity).apply {
+                        text = languages[position].nativeName
+                        textSize = 16f
+                        setTextColor(Color.rgb(18, 54, 112))
+                        setBackgroundColor(Color.WHITE)
+                        setPadding(dp(12), dp(12), dp(12), dp(12))
+                    }
+            }
             setSelection(languages.indexOfFirst { it.code == language }.coerceAtLeast(0))
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
@@ -278,6 +299,26 @@ if "BASHA_LAGBE_WELCOME_HANDOFF_V1" not in main_text:
     if field_anchor not in main_text:
         raise SystemExit("WELCOME PATCH: MainActivity language field anchor not found")
     main_text = main_text.replace(field_anchor, field_anchor + '\n    private var phoneAuthRequired = false', 1)
+    # BASHA_LAGBE_DPI_LAYOUT_FIX_V1: use density-independent dimensions and fill viewport.
+    if "BASHA_LAGBE_DPI_LAYOUT_FIX_V1" not in main_text:
+        main_text = main_text.replace(
+            '    private fun bn(b: String, e: String) = if (language == "bn") b else e',
+            '    // BASHA_LAGBE_DPI_LAYOUT_FIX_V1\n    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()\n    private fun bn(b: String, e: String) = if (language == "bn") b else e',
+            1
+        )
+        main_text = main_text.replace(
+            '        val scroll = ScrollView(this)\n        body = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n            setPadding(22, 22, 22, 28)\n            setBackgroundColor(Color.rgb(246, 249, 252))\n        }\n        scroll.addView(body)\n        setContentView(scroll)',
+            '        val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(Color.rgb(246, 249, 252)) }\n        body = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n            setPadding(dp(22), dp(22), dp(22), dp(28))\n            setBackgroundColor(Color.rgb(246, 249, 252))\n        }\n        scroll.addView(body, ScrollView.LayoutParams(-1, -2))\n        window.decorView.setBackgroundColor(Color.rgb(246, 249, 252))\n        setContentView(scroll)',
+            1
+        )
+        main_text = main_text.replace('LinearLayout.LayoutParams(76, 76).apply { gravity = Gravity.CENTER }', 'LinearLayout.LayoutParams(dp(76), dp(76)).apply { gravity = Gravity.CENTER }')
+        main_text = main_text.replace('setPadding(0, 4, 0, 6)', 'setPadding(0, dp(4), 0, dp(6))')
+        main_text = main_text.replace('setPadding(0, 4, 0, 18)', 'setPadding(0, dp(4), 0, dp(18))')
+        main_text = main_text.replace('setPadding(2,10,2,5)', 'setPadding(dp(2),dp(10),dp(2),dp(5))')
+        main_text = main_text.replace('setPadding(14,8,14,8)', 'setPadding(dp(14),dp(8),dp(14),dp(8))')
+        main_text = main_text.replace('LinearLayout.LayoutParams(-1,54).apply { bottomMargin=7 }', 'LinearLayout.LayoutParams(-1,dp(54)).apply { bottomMargin=dp(7) }')
+        main_text = main_text.replace('LinearLayout.LayoutParams(-1,54).apply { topMargin=6; bottomMargin=6 }', 'LinearLayout.LayoutParams(-1,dp(54)).apply { topMargin=dp(6); bottomMargin=dp(6) }')
+        main_text = main_text.replace('setPadding(4,10,4,10)', 'setPadding(dp(4),dp(10),dp(4),dp(10))')
     back_anchor = 'button(bn("ফিরে যান", "Back")) { showHome() }'
     if back_anchor not in main_text:
         raise SystemExit("WELCOME PATCH: phone sign-in back button anchor not found")
@@ -285,7 +326,7 @@ if "BASHA_LAGBE_WELCOME_HANDOFF_V1" not in main_text:
     main_activity.write_text(main_text, encoding="utf-8")
 else:
     # Idempotence guard: do not silently accept a partially applied patch.
-    for marker in ('getStringExtra("BASHA_LAGBE_LANGUAGE")', 'getStringExtra("BASHA_LAGBE_ENTRY_INTENT")', 'BASHA_LAGBE_REQUIRE_PHONE_AUTH'):
+    for marker in ('BASHA_LAGBE_DPI_LAYOUT_FIX_V1', 'isFillViewport = true', 'dp(54)', 'getStringExtra("BASHA_LAGBE_LANGUAGE")', 'getStringExtra("BASHA_LAGBE_ENTRY_INTENT")', 'BASHA_LAGBE_REQUIRE_PHONE_AUTH'):
         if marker not in main_text:
             raise SystemExit("WELCOME PATCH: incomplete existing MainActivity handoff")
 
