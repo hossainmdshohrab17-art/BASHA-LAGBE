@@ -52,7 +52,7 @@ replacement = r'''    // BASHA_LAGBE_HOME_DASHBOARD_V1
 
         val search = EditText(this).apply {
             hint = bn("কোথায় বাসা খুঁজছেন?", "Where do you need a home?")
-            textSize = 15f; singleLine = true; setTextColor(ink); setHintTextColor(muted)
+            textSize = 15f; isSingleLine = true; setTextColor(ink); setHintTextColor(muted)
             setPadding(dp(14), dp(8), dp(14), dp(8))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(white); cornerRadius = dp(14).toFloat(); setStroke(dp(1), Color.rgb(213, 223, 237))
