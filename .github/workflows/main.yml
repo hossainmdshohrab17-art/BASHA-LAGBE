@@ -83,7 +83,11 @@ jobs:
           # Apply the same idempotent source-policy patch before backend tests, even if archive sync is queued.
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/server-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/server-source"
+          python3 scripts/patch_phone_auth_theme.py "$RUNNER_TEMP/server-source"
+          python3 scripts/patch_app_form_theme.py "$RUNNER_TEMP/server-source"
+          python3 scripts/test_app_form_theme.py
           python3 scripts/test_welcome_screen.py
+          python3 scripts/test_phone_auth_theme.py
           node --check "$RUNNER_TEMP/server-source/web/app.js"
           # Enforce the one owner-confirmed Firebase project across active source/config files.
           python3 - <<'PY'
@@ -271,7 +275,11 @@ jobs:
           # Apply the same password-only Super Admin and welcome handoff patches to the actual APK/AAB input.
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_phone_auth_theme.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_app_form_theme.py "$RUNNER_TEMP/android-source"
+          python3 scripts/test_app_form_theme.py
           python3 scripts/test_welcome_screen.py
+          python3 scripts/test_phone_auth_theme.py
           # Offline demo is intentionally excluded from the production app.
           if grep -R -n -E 'OfflineDemoActivity|BASHA_LAGBE_OFFLINE_DEMO_ENTRY_V1|ইন্টারনেট ছাড়াই ডেমো দেখুন' "$RUNNER_TEMP/android-source"; then
             echo "ERROR: offline demo source/entry found in production Android input."
