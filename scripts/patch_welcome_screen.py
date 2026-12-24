@@ -138,9 +138,9 @@ class WelcomeActivity : Activity() {
         }
 
     private fun render() {
-        val bg = Color.rgb(7, 24, 56)
-        val navy = Color.WHITE
-        val blue = Color.rgb(25, 105, 210)
+        val bg = Color.rgb(246, 249, 252)
+        val navy = Color.rgb(18, 54, 112)
+        val blue = Color.rgb(20, 82, 220)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(26), dp(22), dp(24))
@@ -159,7 +159,7 @@ class WelcomeActivity : Activity() {
         }
         root.addView(brand, matchWrap())
         root.addView(label(tr("স্বাগতম", "Welcome", "مرحباً", "स्वागत है", "خوش آمدید", "Bienvenido", "Bienvenue", "Bem-vindo", "Selamat datang", "欢迎", "Hoş geldiniz", "Добро пожаловать"), 25f, navy, true), marginTop(22))
-        root.addView(label(tr("আপনার পছন্দের বাসা খুঁজুন অথবা ভাড়া দেওয়ার বিজ্ঞাপন দিন।", "Find a place to live or list a property for rent.", "اعثر على مكان للسكن أو أضف عقارك للإيجار.", "रहने के लिए घर खोजें या किराये के लिए सूचीबद्ध करें।", "رہنے کے لیے گھر تلاش کریں یا کرائے کے لیے درج کریں۔", "Encuentra un hogar o publica una propiedad en alquiler.", "Trouvez un logement ou publiez une annonce de location.", "Cari tempat tinggal atau pasang iklan sewa.", "Cari tempat tinggal atau pasang iklan sewa.", "寻找住房，或发布出租房源。", "Kiralık ev bulun veya ilan verin.", "Найдите жильё или разместите объявление об аренде."), 15f, Color.rgb(211, 224, 243), false), marginTop(8))
+        root.addView(label(tr("আপনার পছন্দের বাসা খুঁজুন অথবা ভাড়া দেওয়ার বিজ্ঞাপন দিন।", "Find a place to live or list a property for rent.", "اعثر على مكان للسكن أو أضف عقارك للإيجار.", "रहने के लिए घर खोजें या किराये के लिए सूचीबद्ध करें।", "رہنے کے لیے گھر تلاش کریں یا کرائے کے لیے درج کریں۔", "Encuentra un hogar o publica una propiedad en alquiler.", "Trouvez un logement ou publiez une annonce de location.", "Cari tempat tinggal atau pasang iklan sewa.", "Cari tempat tinggal atau pasang iklan sewa.", "寻找住房，或发布出租房源。", "Kiralık ev bulun veya ilan verin.", "Найдите жильё или разместите объявление об аренде."), 15f, Color.rgb(77, 91, 112), false), marginTop(8))
 
         root.addView(label(tr("ভাষা নির্বাচন করুন", "Choose your language", "اختر لغتك", "अपनी भाषा चुनें", "اپنی زبان منتخب کریں", "Elige tu idioma", "Choisissez votre langue", "Escolha seu idioma", "Pilih bahasa", "选择语言", "Dilinizi seçin", "Выберите язык"), 15f, navy, true), marginTop(28))
         val spinner = Spinner(this).apply {
@@ -179,7 +179,7 @@ class WelcomeActivity : Activity() {
         val find = choiceButton(tr("বাসা লাগবে?", "I need a home", "أبحث عن سكن", "मुझे घर चाहिए", "مجھے گھر چاہیے", "Necesito una vivienda", "Je cherche un logement", "Preciso de moradia", "Saya mencari tempat tinggal", "我需要住房", "Ev arıyorum", "Мне нужно жильё"), role == "find", blue)
         root.addView(find, marginTop(12))
         find.setOnClickListener { role = "find"; render() }
-        val rent = choiceButton(tr("বাসা ভাড়া দিবে?", "I want to rent out", "أريد تأجير عقار", "मैं किराये पर देना चाहता हूँ", "میں کرائے پر دینا چاہتا ہوں", "Quiero alquilar mi propiedad", "Je veux mettre en location", "Quero anunciar para alugar", "Saya ingin menyewakan", "我要出租房屋", "Kiraya vermek istiyorum", "Хочу сдать жильё"), role == "rent", blue)
+        val rent = choiceButton(tr("বাসা ভাড়া দিবে?", "I want to rent out", "أريد تأجير عقار", "मैं किराये पर देना चाहता हूँ", "میں کرائے پر دینا چاہتا ہوں", "Quiero alquilar mi propiedad", "Je veux mettre en location", "Quero anunciar para alugar", "Saya ingin menyewakan", "我要出租房屋", "Kiraya vermek istiyorum", "Хочу сдать жильё"), role == "rent", Color.rgb(22, 166, 82))
         root.addView(rent, marginTop(10))
         rent.setOnClickListener { role = "rent"; render() }
 
