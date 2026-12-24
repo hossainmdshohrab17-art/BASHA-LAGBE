@@ -27,7 +27,6 @@ helper = r'''    // BASHA_LAGBE_APP_FORM_THEME_V1
                 view.minHeight = dp(54)
                 view.setPadding(dp(15), dp(12), dp(15), dp(12))
                 view.background = rounded(android.graphics.Color.rgb(17, 39, 77), android.graphics.Color.rgb(108, 142, 190))
-                view.isSingleLine = false
             }
             is android.widget.Button -> {
                 view.setTextColor(android.graphics.Color.WHITE)
