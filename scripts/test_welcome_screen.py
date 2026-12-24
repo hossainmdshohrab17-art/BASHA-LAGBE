@@ -38,6 +38,19 @@ with tempfile.TemporaryDirectory() as tmp:
 import android.content.Context
 class MainActivity {
     private var language = "bn"
+    private fun bn(b: String, e: String) = if (language == "bn") b else e
+    private fun base(title: String) {
+        val scroll = ScrollView(this)
+        body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(22, 22, 22, 28)
+            setBackgroundColor(Color.rgb(246, 249, 252))
+        }
+        scroll.addView(body)
+        setContentView(scroll)
+        body.addView(ImageView(this), LinearLayout.LayoutParams(76, 76).apply { gravity = Gravity.CENTER })
+        body.addView(TextView(this).apply { setPadding(0, 4, 0, 18) })
+    }
     private fun onCreate() {
         language = getPreferences(Context.MODE_PRIVATE).getString("language", if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en") ?: if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en"
         showHome()
