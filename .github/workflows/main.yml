@@ -271,6 +271,8 @@ jobs:
           # Apply the same password-only Super Admin and welcome handoff patches to the actual APK/AAB input.
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_offline_demo.py "$RUNNER_TEMP/android-source"
+          python3 scripts/test_offline_demo.py "$RUNNER_TEMP/android-source"
           # Temporary source-review artifact: lets us inspect the exact patched Android code
           # before implementing and building the offline demo mode.
           mkdir -p "$RUNNER_TEMP/offline-review"
