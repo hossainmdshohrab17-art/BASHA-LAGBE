@@ -149,7 +149,7 @@ class WelcomeActivity : Activity() {
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(bg)
-            addView(root, ScrollView.LayoutParams(-1, -2))
+            addView(root, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
         window.decorView.setBackgroundColor(bg)
         setContentView(scroll)
@@ -308,7 +308,7 @@ if "BASHA_LAGBE_WELCOME_HANDOFF_V1" not in main_text:
         )
         main_text = main_text.replace(
             '        val scroll = ScrollView(this)\n        body = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n            setPadding(22, 22, 22, 28)\n            setBackgroundColor(Color.rgb(246, 249, 252))\n        }\n        scroll.addView(body)\n        setContentView(scroll)',
-            '        val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(Color.rgb(246, 249, 252)) }\n        body = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n            setPadding(dp(22), dp(22), dp(22), dp(28))\n            setBackgroundColor(Color.rgb(246, 249, 252))\n        }\n        scroll.addView(body, ScrollView.LayoutParams(-1, -2))\n        window.decorView.setBackgroundColor(Color.rgb(246, 249, 252))\n        setContentView(scroll)',
+            '        val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(Color.rgb(246, 249, 252)) }\n        body = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n            setPadding(dp(22), dp(22), dp(22), dp(28))\n            setBackgroundColor(Color.rgb(246, 249, 252))\n        }\n        scroll.addView(body, android.widget.FrameLayout.LayoutParams(-1, -2))\n        window.decorView.setBackgroundColor(Color.rgb(246, 249, 252))\n        setContentView(scroll)',
             1
         )
         main_text = main_text.replace('LinearLayout.LayoutParams(76, 76).apply { gravity = Gravity.CENTER }', 'LinearLayout.LayoutParams(dp(76), dp(76)).apply { gravity = Gravity.CENTER }')
@@ -350,7 +350,7 @@ else:
             setPadding(dp(22), dp(22), dp(22), dp(28))
             setBackgroundColor(Color.rgb(246, 249, 252))
         }
-        scroll.addView(body, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(body, android.widget.FrameLayout.LayoutParams(-1, -2))
         window.decorView.setBackgroundColor(Color.rgb(246, 249, 252))
         setContentView(scroll)'''
         if base_old not in main_text:
