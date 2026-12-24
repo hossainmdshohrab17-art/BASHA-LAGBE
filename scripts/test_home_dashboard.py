@@ -3,9 +3,9 @@ from pathlib import Path
 import subprocess, sys, tempfile
 SCRIPT = Path(__file__).with_name("patch_home_dashboard.py")
 FIXTURE = r'''class MainActivity {
- private fun showHome() { base("old"); homeVisible = true }
+    private fun showHome() { base("old"); homeVisible = true }
     // Debug builds use Google's official demo banner.
- private fun addHomeBannerAd() {}
+    private fun addHomeBannerAd() {}
 }'''
 with tempfile.TemporaryDirectory() as tmp:
  root=Path(tmp); target=root/"app/src/main/java/MainActivity.kt"; target.parent.mkdir(parents=True); target.write_text(FIXTURE)
