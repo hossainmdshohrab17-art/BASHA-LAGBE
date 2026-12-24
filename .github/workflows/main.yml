@@ -364,6 +364,13 @@ jobs:
           PY
           echo "Android app module prepared."
 
+      - name: Upload patched Android source for offline-mode review
+        uses: actions/upload-artifact@v4
+        with:
+          name: BASHA-LAGBE-Patched-Android-Source-Review
+          path: ${{ runner.temp }}/android-source/
+          if-no-files-found: error
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
