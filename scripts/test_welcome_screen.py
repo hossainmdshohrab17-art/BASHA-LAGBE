@@ -39,6 +39,13 @@ import android.content.Context
 class MainActivity {
     private var language = "bn"
     private fun bn(b: String, e: String) = if (language == "bn") b else e
+    private fun field() {
+        setPadding(14,8,14,8)
+        LinearLayout.LayoutParams(-1,54).apply { bottomMargin=7 }
+    }
+    private fun button() {
+        LinearLayout.LayoutParams(-1,54).apply { topMargin=6; bottomMargin=6 }
+    }
     private fun base(title: String) {
         val scroll = ScrollView(this)
         body = LinearLayout(this).apply {
