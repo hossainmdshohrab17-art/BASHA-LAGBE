@@ -67,7 +67,7 @@ class MainActivity {
     main_source = main_activity.read_text(encoding="utf-8")
     for expected in ("Welcome", "বাংলা", "I need a home", "I want to rent out", "BASHA_LAGBE_REQUIRE_PHONE_AUTH", "No email required"):
         assert expected in source, f"Missing welcome feature marker: {expected}"
-    for marker in ('getStringExtra("BASHA_LAGBE_LANGUAGE")', 'getStringExtra("BASHA_LAGBE_ENTRY_INTENT")', 'BASHA_LAGBE_REQUIRE_PHONE_AUTH', 'putString("entry_intent"', 'if (phoneAuthRequired && auth.currentUser == null) showLogin()', 'Verify your phone first.'):
+    for marker in ('getStringExtra("BASHA_LAGBE_LANGUAGE")', 'getStringExtra("BASHA_LAGBE_ENTRY_INTENT")', 'BASHA_LAGBE_REQUIRE_PHONE_AUTH', 'putString("entry_intent"', 'if (phoneAuthRequired && auth.currentUser == null) showLogin()', 'putBoolean("completed", false)', 'WelcomeActivity::class.java'):
         assert marker in main_source, f"MainActivity welcome handoff missing: {marker}"
     assert main_source.count("BASHA_LAGBE_WELCOME_HANDOFF_V1") == 1
     assert source.count("class WelcomeActivity") == 1
