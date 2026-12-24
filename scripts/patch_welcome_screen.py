@@ -275,7 +275,7 @@ if "BASHA_LAGBE_WELCOME_HANDOFF_V1" not in main_text:
     back_anchor = 'button(bn("ফিরে যান", "Back")) { showHome() }'
     if back_anchor not in main_text:
         raise SystemExit("WELCOME PATCH: phone sign-in back button anchor not found")
-    main_text = main_text.replace(back_anchor, 'button(bn("ফিরে যান", "Back")) { if (phoneAuthRequired && auth.currentUser == null) toast(bn("আগে মোবাইল OTP যাচাই করুন।", "Verify your phone first.")) else showHome() }', 1)
+    main_text = main_text.replace(back_anchor, 'button(bn("ফিরে যান", "Back")) { getSharedPreferences("basha_lagbe_welcome", Context.MODE_PRIVATE).edit().putBoolean("completed", false).apply(); startActivity(Intent(this, WelcomeActivity::class.java)); finish() }', 1)
     main_activity.write_text(main_text, encoding="utf-8")
 else:
     # Idempotence guard: do not silently accept a partially applied patch.
