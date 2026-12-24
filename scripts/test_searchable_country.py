@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression test for searchable global country selector."""
+"""Regression test for searchable global country selector. Updated fixture to mirror production source."""
 from pathlib import Path
 import subprocess,sys,tempfile
 SCRIPT=Path(__file__).with_name("patch_searchable_country.py")
