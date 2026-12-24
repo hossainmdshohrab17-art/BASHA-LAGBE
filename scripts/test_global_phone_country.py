@@ -24,9 +24,11 @@ class MainActivity: Activity() {
  private fun showOtp() {}
  private fun signIn(c:Any) {}
  private fun toast(s:String) {}
- private fun phoneCallbacks() {}
- private fun requestOtp(phone:String, token:Any?=null) {}
- private fun showLogin() { base("Phone sign-in") }
+    private fun phoneCallbacks() {}
+    private fun requestOtp(phone:String, token:Any?=null) {}
+    // BASHA_LAGBE_PHONE_AUTH_BLUE_WHITE_THEME_V4
+    private fun showLogin() { base("Phone sign-in") }
+    private fun showOtp() {}
 }
 '''
 with tempfile.TemporaryDirectory() as td:
