@@ -325,9 +325,53 @@ if "BASHA_LAGBE_WELCOME_HANDOFF_V1" not in main_text:
     main_text = main_text.replace(back_anchor, 'button(bn("ফিরে যান", "Back")) { getSharedPreferences("basha_lagbe_welcome", Context.MODE_PRIVATE).edit().putBoolean("completed", false).apply(); startActivity(Intent(this, WelcomeActivity::class.java)); finish() }', 1)
     main_activity.write_text(main_text, encoding="utf-8")
 else:
-    # Idempotence guard: do not silently accept a partially applied patch.
+    # Existing archives may already contain the handoff marker but predate the
+    # density fix. Apply the layout correction independently and idempotently.
+    if "BASHA_LAGBE_DPI_LAYOUT_FIX_V1" not in main_text:
+        field_anchor = '    private fun bn(b: String, e: String) = if (language == "bn") b else e'
+        if field_anchor not in main_text:
+            raise SystemExit("WELCOME PATCH: MainActivity language helper not found")
+        main_text = main_text.replace(
+            field_anchor,
+            '    // BASHA_LAGBE_DPI_LAYOUT_FIX_V1\\n    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()\\n' + field_anchor,
+            1
+        )
+        base_old = '''        val scroll = ScrollView(this)
+        body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(22, 22, 22, 28)
+            setBackgroundColor(Color.rgb(246, 249, 252))
+        }
+        scroll.addView(body)
+        setContentView(scroll)'''
+        base_new = '''        val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(Color.rgb(246, 249, 252)) }
+        body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(28))
+            setBackgroundColor(Color.rgb(246, 249, 252))
+        }
+        scroll.addView(body, ScrollView.LayoutParams(-1, -2))
+        window.decorView.setBackgroundColor(Color.rgb(246, 249, 252))
+        setContentView(scroll)'''
+        if base_old not in main_text:
+            raise SystemExit("WELCOME PATCH: MainActivity base layout anchor not found")
+        main_text = main_text.replace(base_old, base_new, 1)
+        replacements = {
+            'LinearLayout.LayoutParams(76, 76).apply { gravity = Gravity.CENTER }':'LinearLayout.LayoutParams(dp(76), dp(76)).apply { gravity = Gravity.CENTER }',
+            'setPadding(0, 4, 0, 6)':'setPadding(0, dp(4), 0, dp(6))',
+            'setPadding(0, 4, 0, 18)':'setPadding(0, dp(4), 0, dp(18))',
+            'setPadding(2,10,2,5)':'setPadding(dp(2),dp(10),dp(2),dp(5))',
+            'setPadding(14,8,14,8)':'setPadding(dp(14),dp(8),dp(14),dp(8))',
+            'LinearLayout.LayoutParams(-1,54).apply { bottomMargin=7 }':'LinearLayout.LayoutParams(-1,dp(54)).apply { bottomMargin=dp(7) }',
+            'LinearLayout.LayoutParams(-1,54).apply { topMargin=6; bottomMargin=6 }':'LinearLayout.LayoutParams(-1,dp(54)).apply { topMargin=dp(6); bottomMargin=dp(6) }',
+            'setPadding(4,10,4,10)':'setPadding(dp(4),dp(10),dp(4),dp(10))'
+        }
+        for before, after in replacements.items():
+            main_text = main_text.replace(before, after)
+        main_activity.write_text(main_text, encoding="utf-8")
+    # Fail closed if a previously patched file is only partially updated.
     for marker in ('BASHA_LAGBE_DPI_LAYOUT_FIX_V1', 'isFillViewport = true', 'dp(54)', 'getStringExtra("BASHA_LAGBE_LANGUAGE")', 'getStringExtra("BASHA_LAGBE_ENTRY_INTENT")', 'BASHA_LAGBE_REQUIRE_PHONE_AUTH'):
         if marker not in main_text:
-            raise SystemExit("WELCOME PATCH: incomplete existing MainActivity handoff")
+            raise SystemExit("WELCOME PATCH: incomplete existing MainActivity handoff/layout")
 
 print("Welcome patch applied:", manifest, "namespace=", package, "existing target=", target_class)
