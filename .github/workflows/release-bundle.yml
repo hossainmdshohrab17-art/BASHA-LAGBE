@@ -50,6 +50,11 @@ jobs:
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
           python3 scripts/test_welcome_screen.py
+          # Apply the exact tested phone-auth and app-wide navy/white UI to the release source.
+          python3 scripts/patch_phone_auth_theme.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_app_form_theme.py "$RUNNER_TEMP/android-source"
+          python3 scripts/test_phone_auth_theme.py
+          python3 scripts/test_app_form_theme.py
           python3 scripts/audit_android_auth.py "$RUNNER_TEMP/android-source" "$RUNNER_TEMP/android-auth-audit.json"
           cat "$RUNNER_TEMP/android-auth-audit.json" >> "$GITHUB_STEP_SUMMARY"
           python3 - "$RUNNER_TEMP/android-auth-audit.json" <<'PY'
