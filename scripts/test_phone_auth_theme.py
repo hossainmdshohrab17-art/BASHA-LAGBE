@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression test for phone sign-in and OTP navy theme and typography."""
+"""Regression test for fixed phone sign-in and OTP controls."""
 from pathlib import Path
 import subprocess
 import sys
@@ -41,14 +41,15 @@ with tempfile.TemporaryDirectory() as tmp:
             raise AssertionError(result.stdout + result.stderr)
     for target in targets:
         source = target.read_text(encoding="utf-8")
-        assert source.count("BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V2") == 1
+        assert source.count("BASHA_LAGBE_PHONE_AUTH_NAVY_THEME_V3") == 1
         assert source.count("private fun applyPhoneAuthTheme()") == 1
         assert source.count("body.post { applyPhoneAuthTheme() }") == 2
-        assert "Color.rgb(7, 24, 56)" in source
-        assert "Color.rgb(17, 39, 77)" in source
+        assert "params.height = dp(52)" in source
+        assert "params.height = dp(56)" in source
+        assert "params.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT" in source
+        assert "view.background = rounded(controlNavy)" in source
         assert "view.setTextColor(Color.WHITE)" in source
-        assert "view.textSize = if (heading) 22f else 16f" in source
+        assert "view.textSize = if (heading) 24f else 16f" in source
         assert "android.graphics.Typeface.BOLD" in source
-        assert "view.minimumHeight = dp(56)" in source
-        assert "params.topMargin = maxOf(params.topMargin, dp(6))" in source
-print("Phone auth theme regression test: PASS (both source trees; idempotent; white text; navy surfaces; 22sp bold heading; 16sp controls; spacing and input sizing).")
+        assert "body.requestLayout()" in source
+print("Phone auth v3 regression: PASS (two source trees; idempotent; explicit full-width button height; input height; white text; navy backgrounds; typography).")
