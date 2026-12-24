@@ -84,6 +84,8 @@ jobs:
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/server-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/server-source"
           python3 scripts/patch_phone_auth_theme.py "$RUNNER_TEMP/server-source"
+          python3 scripts/patch_app_form_theme.py "$RUNNER_TEMP/server-source"
+          python3 scripts/test_app_form_theme.py
           python3 scripts/test_welcome_screen.py
           python3 scripts/test_phone_auth_theme.py
           node --check "$RUNNER_TEMP/server-source/web/app.js"
@@ -274,6 +276,8 @@ jobs:
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_phone_auth_theme.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_app_form_theme.py "$RUNNER_TEMP/android-source"
+          python3 scripts/test_app_form_theme.py
           python3 scripts/test_phone_auth_theme.py
           # Audit the FINAL patched Android source, not the untouched archive; fail closed on missing handoff.
           python3 scripts/audit_android_auth.py "$RUNNER_TEMP/android-source" "$RUNNER_TEMP/android-auth-audit.json"
