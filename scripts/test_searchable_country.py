@@ -24,7 +24,7 @@ class MainActivity {
 '''
 with tempfile.TemporaryDirectory() as td:
  root=Path(td); src=root/"app/src/main/java/MainActivity.kt"; src.parent.mkdir(parents=True); src.write_text(FIXTURE)
- subprocess.run([sys.executable,str(SCRIPT),str(root)],check=True,capture_output=True,text=True)
+ subprocess.run([sys.executable,str(SCRIPT),str(root)],check=True)
  out=src.read_text()
  for marker in ["BASHA_LAGBE_SEARCHABLE_COUNTRY_V1","AutoCompleteTextView","setOnItemClickListener","showDropDown()","countryLabels.indexOf","selectedCountry"]:
   assert marker in out, f"missing {marker}"
