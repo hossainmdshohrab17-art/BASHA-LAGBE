@@ -10,6 +10,9 @@ on:
       - "app(2).zip"
       - "google-services.json"
       - "scripts/patch_welcome_screen.py"
+      - "scripts/patch_offline_demo.py"
+      - "scripts/test_offline_demo.py"
+      - "android/OfflineDemoActivity.kt"
       - "scripts/test_welcome_screen.py"
       - "scripts/audit_android_auth.py"
 
@@ -45,6 +48,8 @@ jobs:
           # Apply the same password-only Super Admin source policy to the actual APK/AAB input.
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_offline_demo.py "$RUNNER_TEMP/android-source"
+          python3 scripts/test_offline_demo.py "$RUNNER_TEMP/android-source"
           python3 scripts/test_welcome_screen.py
           python3 scripts/audit_android_auth.py "$RUNNER_TEMP/android-source" "$RUNNER_TEMP/android-auth-audit.json"
           cat "$RUNNER_TEMP/android-auth-audit.json" >> "$GITHUB_STEP_SUMMARY"
