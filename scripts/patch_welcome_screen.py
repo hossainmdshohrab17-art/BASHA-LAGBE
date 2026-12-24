@@ -248,7 +248,7 @@ if "import android.content.Intent" not in main_text:
     if package_line is None:
         raise SystemExit("WELCOME PATCH: MainActivity package declaration not found")
     insert_at = package_line.end()
-    main_text = main_text[:insert_at] + "\\n\\nimport android.content.Intent" + main_text[insert_at:]
+    main_text = main_text[:insert_at] + "\n\nimport android.content.Intent" + main_text[insert_at:]
 if "BASHA_LAGBE_WELCOME_HANDOFF_V1" not in main_text:
     old_oncreate = '''        language = getPreferences(Context.MODE_PRIVATE).getString("language", if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en") ?: if (java.util.Locale.getDefault().language.equals("bn", true)) "bn" else "en"
         showHome()
