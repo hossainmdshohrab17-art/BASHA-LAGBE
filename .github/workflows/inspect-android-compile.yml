@@ -1,0 +1,28 @@
+name: Inspect Android compile blockers
+on:
+  push:
+    paths:
+      - ".github/workflows/inspect-android-compile.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Print exact compile context from app archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -oq app_fixed.zip -d "$RUNNER_TEMP/android"
+          f=$(find "$RUNNER_TEMP/android" -name MainActivity.kt -print -quit)
+          test -n "$f"
+          echo "SOURCE=$f"
+          nl -ba "$f" | sed -n '295,345p'
+          echo "=== Theme helper definitions/references ==="
+          grep -RIn "applyPhoneAuthTheme" "$RUNNER_TEMP/android" --include='*.kt' || true
+          echo "=== OTP autofill references/imports ==="
+          grep -RIn "AUTOFILL_HINT_SMS_OTP\|AUTOFILL_HINT" "$RUNNER_TEMP/android" --include='*.kt' || true
+          echo "=== Auth-related imports ==="
+          sed -n '1,90p' "$f"
