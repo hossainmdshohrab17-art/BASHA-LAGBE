@@ -12,6 +12,8 @@ on:
       - "scripts/patch_welcome_screen.py"
       - "scripts/test_welcome_screen.py"
       - "scripts/audit_android_auth.py"
+      - "scripts/patch_searchable_country.py"
+      - "scripts/test_searchable_country.py"
 
 permissions:
   contents: read

@@ -84,8 +84,10 @@ jobs:
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/server-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/server-source"
           python3 scripts/patch_otp_entry.py "$RUNNER_TEMP/server-source"
+          python3 scripts/patch_searchable_country.py "$RUNNER_TEMP/server-source"
           python3 scripts/test_welcome_screen.py
           python3 scripts/test_otp_entry.py
+          python3 scripts/test_searchable_country.py
           node --check "$RUNNER_TEMP/server-source/web/app.js"
           # Enforce the one owner-confirmed Firebase project across active source/config files.
           python3 - <<'PY'
@@ -274,8 +276,10 @@ jobs:
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_otp_entry.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_searchable_country.py "$RUNNER_TEMP/android-source"
           python3 scripts/test_welcome_screen.py
           python3 scripts/test_otp_entry.py
+          python3 scripts/test_searchable_country.py
           # Offline demo is intentionally excluded from the production app.
           if grep -R -n -E 'OfflineDemoActivity|BASHA_LAGBE_OFFLINE_DEMO_ENTRY_V1|ইন্টারনেট ছাড়াই ডেমো দেখুন' "$RUNNER_TEMP/android-source"; then
             echo "ERROR: offline demo source/entry found in production Android input."

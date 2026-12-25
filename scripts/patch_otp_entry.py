@@ -15,14 +15,13 @@ for p in files:
  replacement=r'''    // BASHA_LAGBE_REAL_OTP_ENTRY_V1
     private fun showOtp() {
         base(bn("OTP যাচাই", "Verify OTP"))
-        body.post { applyPhoneAuthTheme() }
         note(bn("আপনার মোবাইলে পাঠানো ৬ সংখ্যার কোড লিখুন।", "Enter the 6-digit code sent to your phone."))
         label(bn("SMS verification code", "SMS verification code"))
         val code = field(bn("৬ সংখ্যার OTP", "6-digit code"))
         code.inputType = android.text.InputType.TYPE_CLASS_NUMBER
         code.filters = arrayOf(android.text.InputFilter.LengthFilter(6))
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            code.setAutofillHints(android.view.View.AUTOFILL_HINT_SMS_OTP)
+            code.setAutofillHints("sms-otp")
         }
         code.requestFocus()
         val status = TextView(this).apply {
