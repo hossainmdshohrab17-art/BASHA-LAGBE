@@ -34,7 +34,15 @@ for p in files:
         }
         body.addView(countryPicker, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(8) })'''
  if old not in s:
-  print("No legacy country Spinner in this source copy; leaving it unchanged:",p)
+  print("No legacy country Spinner in this source copy:",p)
+  lines=s.splitlines()
+  for i,line in enumerate(lines):
+   low=line.lower()
+   if any(term in low for term in ("country", "dialcode", "dial_code", "callingcode", "region", "phone number", "phone_number")):
+    lo=max(0,i-5); hi=min(len(lines),i+10)
+    print(f"--- country/phone source context {p}:{lo+1}-{hi} ---")
+    print("\\n".join(f"{n+1}: {lines[n]}" for n in range(lo,hi)))
+    break
   continue
  s=s.replace(old,new,1)
  old2='''            val selected = regions.getOrNull(countrySpinner.selectedItemPosition)
