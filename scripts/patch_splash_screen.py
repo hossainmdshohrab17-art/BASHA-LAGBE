@@ -75,18 +75,22 @@ for manifest in manifests:
     if not activity.exists(): activity.write_text(activity_source,encoding="utf-8")
     s=manifest.read_text(encoding="utf-8")
     if "BASHA_LAGBE_SPLASH_ACTIVITY_V1" not in s:
-        import re
-        launcher_block='''<activity android:name=".SplashActivity" android:exported="true" android:theme="@style/AppTheme">
+        launcher_token='android.intent.category.LAUNCHER'
+        pos=s.find(launcher_token)
+        block='''<activity android:name=".SplashActivity" android:exported="true" android:theme="@style/AppTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>'''
-        pattern=r'<activity\\b(?:(?!</activity>).)*<category\\s+android:name="android.intent.category.LAUNCHER"\\s*/>(?:(?!</activity>).)*</activity>'
-        s,n=re.subn(pattern,launcher_block,s,count=1,flags=re.DOTALL)
-        if n==0:
-            s=s.replace('</application>', '        '+launcher_block+'\\n    </application>')
-        s=s.replace('<!-- BASHA_LAGBE_SPLASH_ACTIVITY_V1 -->','')
+        if pos >= 0:
+            begin=s.rfind("<activity",0,pos)
+            finish=s.find("</activity>",pos)
+            if begin < 0 or finish < 0: raise SystemExit(f"Could not locate launcher activity in {manifest}")
+            finish += len("</activity>")
+            s=s[:begin]+block+s[finish:]
+        else:
+            s=s.replace("</application>",block+"\\n    </application>")
         s=s.replace('<activity android:name=".SplashActivity"', '<!-- BASHA_LAGBE_SPLASH_ACTIVITY_V1 -->\\n        <activity android:name=".SplashActivity"',1)
         manifest.write_text(s,encoding="utf-8")
     count+=1
