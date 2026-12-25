@@ -13,15 +13,15 @@ for main_file in files:
     if not gradle_file.is_file(): gradle_file=module_dir/"build.gradle"
     gradle=gradle_file.read_text(encoding="utf-8")
     if dependency not in gradle:
-        match=re.search(r"(?m)^\\s*dependencies\\s*\\{",gradle)
+        match=re.search(r"(?m)^\s*dependencies\s*\{",gradle)
         if gradle_file.name.endswith(".kts"):
-            line='    implementation("'+dependency+'")\\n'
+            line='    implementation("'+dependency+'")\n'
         else:
-            line="    implementation '"+dependency+"'\\n"
+            line="    implementation '"+dependency+"'\n"
         if match:
-            gradle=gradle[:match.end()]+"\\n"+line+gradle[match.end():]
+            gradle=gradle[:match.end()]+"\n"+line+gradle[match.end():]
         else:
-            gradle=gradle.rstrip()+"\\n\\ndependencies {\\n"+line+"}\\n"
+            gradle=gradle.rstrip()+"\n\ndependencies {\n"+line+"}\n"
         gradle_file.write_text(gradle,encoding="utf-8")
         print("Added complete phone-number metadata dependency:",gradle_file)
 replacement=r'''    // BASHA_LAGBE_SEARCHABLE_COUNTRY_V2
