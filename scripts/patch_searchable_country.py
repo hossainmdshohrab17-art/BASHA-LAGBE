@@ -5,11 +5,12 @@ import sys
 root=Path(sys.argv[1]).resolve()
 files=sorted(root.rglob("MainActivity.kt"))
 if not files: raise SystemExit("MainActivity.kt missing")
+patched = 0
 for p in files:
  s=p.read_text(encoding="utf-8")
  marker="BASHA_LAGBE_SEARCHABLE_COUNTRY_V1"
  if marker in s:
-  print("Searchable country selector already applied"); continue
+  print("Searchable country selector already applied:",p); patched += 1; continue
  old='''        val countrySpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
                 regions.map { (region, name, code) -> "${region.flagEmoji()}  $name (+$code)" })
@@ -32,7 +33,9 @@ for p in files:
             }
         }
         body.addView(countryPicker, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(8) })'''
- if old not in s: raise SystemExit(f"country spinner block not found in {p}")
+ if old not in s:
+  print("No legacy country Spinner in this source copy; leaving it unchanged:",p)
+  continue
  s=s.replace(old,new,1)
  old2='''            val selected = regions.getOrNull(countrySpinner.selectedItemPosition)
             if (selected == null) { toast(bn("দেশ নির্বাচন করুন", "Select a country")); return@button }'''
@@ -40,7 +43,11 @@ for p in files:
             if (countryLabels.indexOf(countryPicker.text.toString()) < 0) {
                 toast(bn("তালিকা থেকে একটি দেশ নির্বাচন করুন।", "Choose a country from the list.")); return@button
             }'''
- if old2 not in s: raise SystemExit(f"selected country logic not found in {p}")
+ if old2 not in s:
+  raise SystemExit(f"selected country logic not found in matching Spinner source: {p}")
  s=s.replace(old2,new2,1)
  p.write_text(s,encoding="utf-8")
+ patched += 1
  print("Applied searchable global country picker:",p)
+if patched == 0:
+ raise SystemExit("No supported country selector found in any MainActivity.kt")
