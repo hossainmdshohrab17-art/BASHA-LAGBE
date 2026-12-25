@@ -49,7 +49,7 @@ for p in files:
             val phone = pendingPhone
             if (phone.isNullOrBlank()) showLogin() else {
                 status.text = bn("নতুন OTP পাঠানো হচ্ছে…", "Requesting a new OTP…")
-                requestOtp(phone, resendToken)
+                requestOtp(phone,resendToken)
             }
         }
         button(bn("ফোন নম্বর পরিবর্তন করুন", "Change phone number")) { showLogin() }
