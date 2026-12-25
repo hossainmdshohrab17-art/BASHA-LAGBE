@@ -5,22 +5,25 @@ import re,sys
 root=Path(sys.argv[1]).resolve()
 files=sorted(root.rglob("MainActivity.kt"))
 if not files: raise SystemExit("MainActivity.kt missing")
-module_dir=next((parent for parent in files[0].parents if (parent/"build.gradle.kts").is_file() or (parent/"build.gradle").is_file()),None)
-if module_dir is None: raise SystemExit("Android module Gradle file missing")
-gradle_file=module_dir/"build.gradle.kts"
-if not gradle_file.is_file(): gradle_file=module_dir/"build.gradle"
-gradle=gradle_file.read_text(encoding="utf-8")
 dependency="com.googlecode.libphonenumber:libphonenumber:8.13.55"
-if dependency not in gradle:
-    match=re.search(r"(?m)^dependencies\s*\{",gradle)
-    if not match: raise SystemExit("Could not locate Android dependencies block")
-    if gradle_file.name.endswith(".kts"):
-        line='    implementation("'+dependency+'")\n'
-    else:
-        line="    implementation '"+dependency+"'\n"
-    gradle=gradle[:match.end()]+ "\n"+line+gradle[match.end():]
-    gradle_file.write_text(gradle,encoding="utf-8")
-    print("Added complete phone-number metadata dependency:",gradle_file)
+for main_file in files:
+    module_dir=next((parent for parent in main_file.parents if (parent/"build.gradle.kts").is_file() or (parent/"build.gradle").is_file()),None)
+    if module_dir is None: raise SystemExit("Android module Gradle file missing for "+str(main_file))
+    gradle_file=module_dir/"build.gradle.kts"
+    if not gradle_file.is_file(): gradle_file=module_dir/"build.gradle"
+    gradle=gradle_file.read_text(encoding="utf-8")
+    if dependency not in gradle:
+        match=re.search(r"(?m)^\\s*dependencies\\s*\\{",gradle)
+        if gradle_file.name.endswith(".kts"):
+            line='    implementation("'+dependency+'")\\n'
+        else:
+            line="    implementation '"+dependency+"'\\n"
+        if match:
+            gradle=gradle[:match.end()]+"\\n"+line+gradle[match.end():]
+        else:
+            gradle=gradle.rstrip()+"\\n\\ndependencies {\\n"+line+"}\\n"
+        gradle_file.write_text(gradle,encoding="utf-8")
+        print("Added complete phone-number metadata dependency:",gradle_file)
 replacement=r'''    // BASHA_LAGBE_SEARCHABLE_COUNTRY_V2
     private fun showLogin() {
         base(bn("মোবাইল নম্বর দিয়ে লগইন", "Phone sign-in"))
