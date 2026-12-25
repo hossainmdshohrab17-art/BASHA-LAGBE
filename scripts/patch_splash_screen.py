@@ -75,17 +75,19 @@ for manifest in manifests:
     if not activity.exists(): activity.write_text(activity_source,encoding="utf-8")
     s=manifest.read_text(encoding="utf-8")
     if "BASHA_LAGBE_SPLASH_ACTIVITY_V1" not in s:
-        s=s.replace('<activity android:name=".MainActivity" android:exported="true">','<activity android:name=".MainActivity" android:exported="false">')
         import re
-        s=re.sub(r'<activity android:name="\.WelcomeActivity" android:exported="true"[^>]*>\s*<intent-filter>\s*<action android:name="android.intent.action.MAIN"\s*/>\s*<category android:name="android.intent.category.LAUNCHER"\s*/>\s*</intent-filter>\s*</activity>',
-'''<activity android:name=".WelcomeActivity" android:exported="false" label="BASHA LAGBE" />
-        <!-- BASHA_LAGBE_SPLASH_ACTIVITY_V1 -->
-        <activity android:name=".SplashActivity" android:exported="true" android:theme="@style/AppTheme">
+        launcher_block='''<activity android:name=".SplashActivity" android:exported="true" android:theme="@style/AppTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>''',s)
+        </activity>'''
+        pattern=r'<activity\\b(?:(?!</activity>).)*<category\\s+android:name="android.intent.category.LAUNCHER"\\s*/>(?:(?!</activity>).)*</activity>'
+        s,n=re.subn(pattern,launcher_block,s,count=1,flags=re.DOTALL)
+        if n==0:
+            s=s.replace('</application>', '        '+launcher_block+'\\n    </application>')
+        s=s.replace('<!-- BASHA_LAGBE_SPLASH_ACTIVITY_V1 -->','')
+        s=s.replace('<activity android:name=".SplashActivity"', '<!-- BASHA_LAGBE_SPLASH_ACTIVITY_V1 -->\\n        <activity android:name=".SplashActivity"',1)
         manifest.write_text(s,encoding="utf-8")
     count+=1
 print(f"PASS: dedicated SplashActivity added to {count} Android source manifest(s).")
