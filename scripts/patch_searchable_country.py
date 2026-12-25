@@ -12,13 +12,13 @@ if not gradle_file.is_file(): gradle_file=module_dir/"build.gradle"
 gradle=gradle_file.read_text(encoding="utf-8")
 dependency="com.googlecode.libphonenumber:libphonenumber:8.13.55"
 if dependency not in gradle:
-    match=re.search(r"(?m)^dependencies\\s*\\{",gradle)
+    match=re.search(r"(?m)^dependencies\s*\{",gradle)
     if not match: raise SystemExit("Could not locate Android dependencies block")
     if gradle_file.name.endswith(".kts"):
-        line='    implementation("'+dependency+'")\\n'
+        line='    implementation("'+dependency+'")\n'
     else:
-        line="    implementation '"+dependency+"'\\n"
-    gradle=gradle[:match.end()]+ "\\n"+line+gradle[match.end():]
+        line="    implementation '"+dependency+"'\n"
+    gradle=gradle[:match.end()]+ "\n"+line+gradle[match.end():]
     gradle_file.write_text(gradle,encoding="utf-8")
     print("Added complete phone-number metadata dependency:",gradle_file)
 replacement=r'''    // BASHA_LAGBE_SEARCHABLE_COUNTRY_V2
