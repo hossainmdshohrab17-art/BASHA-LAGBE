@@ -11,18 +11,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Print exact compile context from app archive
+      - name: Inspect the exact production Android archive used by the build
         shell: bash
         run: |
           set -euo pipefail
-          unzip -oq app_fixed.zip -d "$RUNNER_TEMP/android"
+          test -f "app(2).zip"
+          unzip -oq "app(2).zip" -d "$RUNNER_TEMP/android"
           f=$(find "$RUNNER_TEMP/android" -name MainActivity.kt -print -quit)
           test -n "$f"
           echo "SOURCE=$f"
-          nl -ba "$f" | sed -n '295,345p'
-          echo "=== Theme helper definitions/references ==="
+          nl -ba "$f" | sed -n '300,345p'
+          echo "=== applyPhoneAuthTheme references and definitions ==="
           grep -RIn "applyPhoneAuthTheme" "$RUNNER_TEMP/android" --include='*.kt' || true
-          echo "=== OTP autofill references/imports ==="
+          echo "=== OTP autofill constant references ==="
           grep -RIn "AUTOFILL_HINT_SMS_OTP\|AUTOFILL_HINT" "$RUNNER_TEMP/android" --include='*.kt' || true
-          echo "=== Auth-related imports ==="
-          sed -n '1,90p' "$f"
+          echo "=== related source context ==="
+          grep -RIn -C 5 "applyPhoneAuthTheme\|AUTOFILL_HINT_SMS_OTP" "$RUNNER_TEMP/android" --include='*.kt' || true
+          echo "=== Android SDK and module configuration ==="
+          find "$RUNNER_TEMP/android" -type f \( -name "build.gradle" -o -name "build.gradle.kts" -o -name "AndroidManifest.xml" \) -print
+          grep -RIn "minSdk\|compileSdk\|targetSdk" "$RUNNER_TEMP/android" --include='build.gradle' --include='build.gradle.kts' || true
