@@ -21,7 +21,7 @@ class MainActivity {
 with tempfile.TemporaryDirectory() as td:
     root=Path(td); src=root/"app/src/main/java/com/bashlagbe/app/MainActivity.kt"
     src.parent.mkdir(parents=True); src.write_text(FIXTURE,encoding="utf-8")
-    (root/"app/build.gradle.kts").write_text('plugins { id("com.android.application") }\\ndependencies {\\n}\\n',encoding="utf-8")
+    (root/"app/build.gradle.kts").write_text('plugins { id("com.android.application") }\ndependencies {\n}\n',encoding="utf-8")
     subprocess.run([sys.executable,str(SCRIPT),str(root)],check=True,capture_output=True,text=True)
     out=src.read_text(encoding="utf-8")
     for marker in ["BASHA_LAGBE_SEARCHABLE_COUNTRY_V2","AutoCompleteTextView","getISOCountries()","PhoneNumberUtil.getInstance()","getCountryCodeForRegion(iso)","setOnItemClickListener","selectedCountry.dial+national","pendingPhone=international","requestOtp(international)"]:
