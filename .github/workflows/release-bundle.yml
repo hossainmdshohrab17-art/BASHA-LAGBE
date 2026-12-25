@@ -47,7 +47,13 @@ jobs:
           # Apply the same password-only Super Admin source policy to the actual APK/AAB input.
           python3 scripts/patch_super_admin.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_otp_entry.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_searchable_country.py "$RUNNER_TEMP/android-source"
+          python3 scripts/patch_demo_ui.py "$RUNNER_TEMP/android-source"
           python3 scripts/test_welcome_screen.py
+          python3 scripts/test_otp_entry.py
+          python3 scripts/test_searchable_country.py
+          python3 scripts/test_demo_ui.py
           python3 scripts/audit_android_auth.py "$RUNNER_TEMP/android-source" "$RUNNER_TEMP/android-auth-audit.json"
           cat "$RUNNER_TEMP/android-auth-audit.json" >> "$GITHUB_STEP_SUMMARY"
           python3 - "$RUNNER_TEMP/android-auth-audit.json" <<'PY'
