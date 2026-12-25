@@ -36,13 +36,14 @@ for p in files:
  if old not in s:
   print("No legacy country Spinner in this source copy:",p)
   lines=s.splitlines()
-  for i,line in enumerate(lines):
-   low=line.lower()
-   if any(term in low for term in ("country", "dialcode", "dial_code", "callingcode", "region", "phone number", "phone_number")):
-    lo=max(0,i-5); hi=min(len(lines),i+10)
-    print(f"--- country/phone source context {p}:{lo+1}-{hi} ---")
-    print("\\n".join(f"{n+1}: {lines[n]}" for n in range(lo,hi)))
-    break
+  hits = [i for i,line in enumerate(lines) if any(term in line.lower() for term in ("country", "dialcode", "dial_code", "callingcode", "region", "phone", "otp", "login", "sign in"))]
+  shown = set()
+  for i in hits[:24]:
+   lo=max(0,i-3); hi=min(len(lines),i+5)
+   if any(n in shown for n in range(lo,hi)): continue
+   shown.update(range(lo,hi))
+   print(f"--- auth/country source context {p}:{lo+1}-{hi} ---")
+   print("\\n".join(f"{n+1}: {lines[n]}" for n in range(lo,hi)))
   continue
  s=s.replace(old,new,1)
  old2='''            val selected = regions.getOrNull(countrySpinner.selectedItemPosition)
