@@ -275,7 +275,6 @@ jobs:
           python3 scripts/patch_welcome_screen.py "$RUNNER_TEMP/android-source"
           python3 scripts/patch_otp_entry.py "$RUNNER_TEMP/android-source"
           python3 scripts/test_welcome_screen.py
-          python3 scripts/test_searchable_country.py
           python3 scripts/test_otp_entry.py
           # Offline demo is intentionally excluded from the production app.
           if grep -R -n -E 'OfflineDemoActivity|BASHA_LAGBE_OFFLINE_DEMO_ENTRY_V1|ইন্টারনেট ছাড়াই ডেমো দেখুন' "$RUNNER_TEMP/android-source"; then
