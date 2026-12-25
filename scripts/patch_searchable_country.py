@@ -39,7 +39,7 @@ replacement=r'''    // BASHA_LAGBE_SEARCHABLE_COUNTRY_V2
             Country(iso,java.util.Locale("",iso).displayCountry,dial,flagFor(iso))
         }.sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
         var selectedCountry=countries.firstOrNull { it.iso==deviceRegion() } ?: countries.first { it.iso=="US" }
-        fun countryLabel(c:Country) = "\${c.flag}  \${c.name} (\${c.dial})"
+        fun countryLabel(c:Country) = c.flag + "  " + c.name + " (" + c.dial + ")"
         val picker=AutoCompleteTextView(this).apply {
             setSingleLine(true); threshold=1; textSize=16f
             setPadding(dp(14),dp(8),dp(14),dp(8))
