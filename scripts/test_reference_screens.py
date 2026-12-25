@@ -17,6 +17,7 @@ required = [
     "showListingDetails(",
     "showBrandScreen(",
     "অ্যাকাউন্ট সেটিংস",
+    "Identity status: $identityStatus",
 ]
 missing = [token for token in required if token not in m]
 if missing:
