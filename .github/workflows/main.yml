@@ -87,11 +87,13 @@ jobs:
           python3 scripts/patch_searchable_country.py "$RUNNER_TEMP/server-source"
           python3 scripts/patch_demo_ui.py "$RUNNER_TEMP/server-source"
           python3 scripts/patch_reference_screens.py "$RUNNER_TEMP/server-source"
+          python3 scripts/patch_splash_screen.py "$RUNNER_TEMP/server-source"
           python3 scripts/test_welcome_screen.py
           python3 scripts/test_otp_entry.py
           python3 scripts/test_searchable_country.py
           python3 scripts/test_demo_ui.py
           python3 scripts/test_reference_screens.py "$RUNNER_TEMP/server-source"
+          python3 scripts/test_splash_screen.py "$RUNNER_TEMP/server-source"
           node --check "$RUNNER_TEMP/server-source/web/app.js"
           # Enforce the one owner-confirmed Firebase project across active source/config files.
           python3 - <<'PY'
