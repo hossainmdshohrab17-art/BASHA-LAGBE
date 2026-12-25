@@ -135,7 +135,7 @@ old3 = '''        note(if(u==null) bn("লগইন করা হয়নি", "No
 new3 = '''        val profile = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(12), dp(14), dp(12), dp(14)); setBackgroundColor(Color.WHITE) }
         profile.addView(TextView(this).apply { text = "●"; textSize = 48f; setTextColor(Color.rgb(35, 139, 231)); gravity = Gravity.CENTER })
         profile.addView(TextView(this).apply { text = u?.phoneNumber ?: bn("লগইন করা হয়নি", "Not signed in"); textSize = 16f; setTextColor(navy); setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER })
-        profile.addView(TextView(this).apply { text = bn("Verified User", "Verified User"); textSize = 12f; setTextColor(green); gravity = Gravity.CENTER })
+        profile.addView(TextView(this).apply { text = bn("পরিচয় যাচাই: $identityStatus", "Identity status: $identityStatus"); textSize = 12f; setTextColor(if (identityStatus == "verified") green else Color.DKGRAY); gravity = Gravity.CENTER })
         body.addView(profile, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         note(bn("অ্যাকাউন্ট সেটিংস", "Account settings"))
 '''
