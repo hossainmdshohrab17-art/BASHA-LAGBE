@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as td:
  root=Path(td); src=root/"app/src/main/java/MainActivity.kt"; src.parent.mkdir(parents=True); src.write_text(FIXTURE)
  subprocess.run([sys.executable,str(SCRIPT),str(root)],check=True,capture_output=True,text=True)
  out=src.read_text()
- for marker in ["BASHA_LAGBE_REAL_OTP_ENTRY_V1","TYPE_CLASS_NUMBER","LengthFilter(6)","AUTOFILL_HINT_SMS_OTP","Regex(\"[0-9]{6}\")","PhoneAuthProvider.getCredential","requestOtp(phone, resendToken)","Change phone number"]:
+ for marker in ["BASHA_LAGBE_REAL_OTP_ENTRY_V1","TYPE_CLASS_NUMBER","LengthFilter(6)","AUTOFILL_HINT_SMS_OTP","Regex(\"[0-9]{6}\")","PhoneAuthProvider.getCredential","requestOtp(phone,resendToken)","Change phone number"]:
   assert marker in out, f"missing {marker}"
  assert 'field("123456",true)' not in out
  before=out
