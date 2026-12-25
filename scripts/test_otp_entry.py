@@ -5,7 +5,7 @@ import subprocess,sys,tempfile
 SCRIPT=Path(__file__).with_name("patch_otp_entry.py")
 FIXTURE=r'''package com.example
 class MainActivity {
- private fun showOtp() {
+    private fun showOtp() {
         base(bn("OTP যাচাই", "Verify OTP")); body.post { applyPhoneAuthTheme() }; label(bn("SMS-এ পাওয়া কোড", "SMS verification code")); val code=field("123456",true)
         button(bn("যাচাই করুন", "Verify")) {
             val id=verificationId
@@ -17,7 +17,7 @@ class MainActivity {
             if(phone.isNullOrBlank()) showLogin() else requestOtp(phone,resendToken)
         }
     }
- private fun signIn(credential: PhoneAuthCredential) {}
+    private fun signIn(credential: PhoneAuthCredential) {}
 }
 '''
 with tempfile.TemporaryDirectory() as td:
