@@ -90,8 +90,8 @@ for manifest in manifests:
             finish += len("</activity>")
             s=s[:begin]+block+s[finish:]
         else:
-            s=s.replace("</application>",block+"\\n    </application>")
-        s=s.replace('<activity android:name=".SplashActivity"', '<!-- BASHA_LAGBE_SPLASH_ACTIVITY_V1 -->\\n        <activity android:name=".SplashActivity"',1)
+            s=s.replace("</application>",block+"\n    </application>")
+        s=s.replace('<activity android:name=".SplashActivity"', '<!-- BASHA_LAGBE_SPLASH_ACTIVITY_V1 -->\n        <activity android:name=".SplashActivity"',1)
         manifest.write_text(s,encoding="utf-8")
     count+=1
 print(f"PASS: dedicated SplashActivity added to {count} Android source manifest(s).")
