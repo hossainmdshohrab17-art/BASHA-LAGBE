@@ -8,7 +8,6 @@ if not files: raise SystemExit("MainActivity.kt missing")
 replacement=r'''    // BASHA_LAGBE_SEARCHABLE_COUNTRY_V2
     private fun showLogin() {
         base(bn("মোবাইল নম্বর দিয়ে লগইন", "Phone sign-in"))
-        body.post { applyPhoneAuthTheme() }
         note(bn("দেশ নির্বাচন করে মোবাইল নম্বর লিখুন। SMS-এর মাধ্যমে OTP পাঠানো হবে।", "Choose your country and enter your mobile number. An SMS verification code will be sent."))
         label(bn("দেশ / Country", "Country"))
         data class Country(val iso:String,val name:String,val dial:String,val flag:String)
