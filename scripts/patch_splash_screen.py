@@ -1,17 +1,12 @@
 #!/usr/bin/env python3
-"""Add the dedicated branded Splash screen from the approved 10-screen reference."""
+"""Add the dedicated branded Splash screen to every packaged Android source copy."""
 from pathlib import Path
 import sys
 
 root=Path(sys.argv[1]).resolve()
-manifest=next(root.rglob("AndroidManifest.xml"),None)
-if not manifest: raise SystemExit("Splash patch: AndroidManifest.xml missing")
-base=manifest.parent.parent
-java=next((root/"app/src/main/java/com/bashalagbe/app").glob("*.kt"),None)
-if not java: raise SystemExit("Splash patch: Android source folder missing")
-activity=java.parent/"SplashActivity.kt"
-if not activity.exists():
-    activity.write_text(r'''package com.bashalagbe.app
+manifests=list(root.rglob("AndroidManifest.xml"))
+if not manifests: raise SystemExit("Splash patch: AndroidManifest.xml missing")
+activity_source=r'''package com.bashalagbe.app
 
 import android.app.Activity
 import android.content.Intent
@@ -46,52 +41,43 @@ class SplashActivity : Activity() {
                 intArrayOf(Color.rgb(205, 229, 252), Color.WHITE, Color.rgb(15, 78, 190)))
         }
         root.addView(TextView(this).apply {
-            text = "⌂"
-            textSize = 104f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(20, 76, 170))
-            typeface = Typeface.DEFAULT_BOLD
+            text = "⌂"; textSize = 104f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(20, 76, 170)); typeface = Typeface.DEFAULT_BOLD
         })
         root.addView(TextView(this).apply {
-            text = "BASHA"
-            textSize = 38f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(20, 76, 170))
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            text = "BASHA"; textSize = 38f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(20, 76, 170)); typeface = Typeface.create("sans-serif", Typeface.BOLD)
         })
         root.addView(TextView(this).apply {
-            text = "LAGBE"
-            textSize = 38f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(28, 150, 62))
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            text = "LAGBE"; textSize = 38f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(28, 150, 62)); typeface = Typeface.create("sans-serif", Typeface.BOLD)
         })
         root.addView(TextView(this).apply {
-            text = "Find • Rent • Share"
-            textSize = 15f
-            gravity = Gravity.CENTER
+            text = "Find • Rent • Share"; textSize = 15f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(20, 60, 115))
         })
         root.addView(TextView(this).apply {
-            text = "A Global House Rental & Roommate Platform"
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+            text = "A Global House Rental & Roommate Platform"; textSize = 13f
+            gravity = Gravity.CENTER; setTextColor(Color.WHITE)
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 42 })
         setContentView(root)
         handler.postDelayed(openNext, 1200)
     }
-    override fun onDestroy() {
-        handler.removeCallbacks(openNext)
-        super.onDestroy()
-    }
+    override fun onDestroy() { handler.removeCallbacks(openNext); super.onDestroy() }
 }
-''',encoding="utf-8")
-s=manifest.read_text(encoding="utf-8")
-if "BASHA_LAGBE_SPLASH_ACTIVITY_V1" not in s:
-    s=s.replace('<application ', '<application ',1)
-    s=s.replace('<activity android:name=".MainActivity" android:exported="true">','<activity android:name=".MainActivity" android:exported="false">')
-    s=s.replace('<activity android:name=".WelcomeActivity" android:exported="true" label="BASHA LAGBE">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n                <category android:name="android.intent.category.LAUNCHER" />\n            </intent-filter>\n        </activity>',
+'''
+count=0
+for manifest in manifests:
+    app_root=manifest.parent.parent
+    java=app_root/"java/com/bashalagbe/app"
+    java.mkdir(parents=True,exist_ok=True)
+    activity=java/"SplashActivity.kt"
+    if not activity.exists(): activity.write_text(activity_source,encoding="utf-8")
+    s=manifest.read_text(encoding="utf-8")
+    if "BASHA_LAGBE_SPLASH_ACTIVITY_V1" not in s:
+        s=s.replace('<activity android:name=".MainActivity" android:exported="true">','<activity android:name=".MainActivity" android:exported="false">')
+        import re
+        s=re.sub(r'<activity android:name="\.WelcomeActivity" android:exported="true"[^>]*>\s*<intent-filter>\s*<action android:name="android.intent.action.MAIN"\s*/>\s*<category android:name="android.intent.category.LAUNCHER"\s*/>\s*</intent-filter>\s*</activity>',
 '''<activity android:name=".WelcomeActivity" android:exported="false" label="BASHA LAGBE" />
         <!-- BASHA_LAGBE_SPLASH_ACTIVITY_V1 -->
         <activity android:name=".SplashActivity" android:exported="true" android:theme="@style/AppTheme">
@@ -99,6 +85,7 @@ if "BASHA_LAGBE_SPLASH_ACTIVITY_V1" not in s:
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>''')
-manifest.write_text(s,encoding="utf-8")
-print("PASS: dedicated SplashActivity created and set as launcher.")
+        </activity>''',s)
+        manifest.write_text(s,encoding="utf-8")
+    count+=1
+print(f"PASS: dedicated SplashActivity added to {count} Android source manifest(s).")
