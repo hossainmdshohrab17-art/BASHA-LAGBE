@@ -85,6 +85,7 @@ class MainActivity {
     welcome = java_dir / "WelcomeActivity.kt"
     source = welcome.read_text(encoding="utf-8")
     main_source = main_activity.read_text(encoding="utf-8")
+    assert 'private val targetActivity = "com.bashalagbe.app.MainActivity"' in source, "Welcome must hand off to MainActivity, never back to SplashActivity"
     for expected in ("Welcome", "বাংলা", "I need a home", "I want to rent out", "BASHA_LAGBE_REQUIRE_PHONE_AUTH", "No email required"):
         assert expected in source, f"Missing welcome feature marker: {expected}"
     for expected in ("Color.rgb(246, 249, 252)", "Color.rgb(20, 82, 220)", "Color.rgb(22, 166, 82)"):
