@@ -43,24 +43,15 @@ for activity in list(app):
         break
 if launcher is None or not launcher_name:
     raise SystemExit("WELCOME PATCH: existing launcher activity not found")
-if launcher_name in (".WelcomeActivity", package + ".WelcomeActivity"):
-    java_dir_existing = module / "src" / "main" / "java" / Path(*package.split("."))
-    existing_source = java_dir_existing / "WelcomeActivity.kt"
-    existing_text = existing_source.read_text(encoding="utf-8") if existing_source.is_file() else ""
-    existing_target = re.search(r'private val targetActivity = "([^"]+)"', existing_text)
-    target = existing_target.group(1) if existing_target else None
-elif launcher.tag == "activity-alias":
-    target = launcher.get(android + "targetActivity")
-else:
-    target = launcher_name
-if not target:
-    raise SystemExit("WELCOME PATCH: launcher target activity missing")
-if target.startswith("."):
-    target_class = package + target
-elif "." not in target:
-    target_class = package + "." + target
-else:
-    target_class = target
+# Always hand off to the real app screen, not the previous launcher.
+# The previous launcher may be SplashActivity, which itself opens WelcomeActivity;
+# targeting it would create a Welcome -> Splash -> Welcome loop.
+main_candidates_for_target = list((module / "src" / "main").rglob("MainActivity.kt"))
+if len(main_candidates_for_target) != 1:
+    raise SystemExit(
+        f"WELCOME PATCH: expected exactly one MainActivity.kt in Android source, found {len(main_candidates_for_target)}"
+    )
+target_class = package + ".MainActivity"
 
 # Remove only the old MAIN/LAUNCHER filter; preserve every other activity filter.
 for filt in list(launcher.findall("intent-filter")):
