@@ -41,7 +41,8 @@ replacement=r'''    // BASHA_LAGBE_SEARCHABLE_COUNTRY_V2
             if(callingCode<=0) return@mapNotNull null
             Country(iso,java.util.Locale("",iso).displayCountry,"+$callingCode",flagFor(iso))
         }.sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
-        var selectedCountry=countries.firstOrNull { it.iso==deviceRegion() } ?: countries.first { it.iso=="US" }
+        // Bangladesh is the first-launch default; users can still search and select any country.
+        var selectedCountry=countries.first { it.iso=="BD" }
         fun countryLabel(c:Country) = c.flag + "  " + c.name + " (" + c.dial + ")"
         val picker=AutoCompleteTextView(this).apply {
             setSingleLine(true); threshold=1; textSize=16f
@@ -60,7 +61,7 @@ replacement=r'''    // BASHA_LAGBE_SEARCHABLE_COUNTRY_V2
         }
         body.addView(picker,LinearLayout.LayoutParams(-1,dp(54)).apply { bottomMargin=dp(8) })
         label(bn("মোবাইল নম্বর", "Mobile number"))
-        val phone=field("1 555 526 71",true)
+        val phone=field("01XXXXXXXXX",true)
         button(bn("OTP পাঠান", "Send OTP")) {
             val national=phone.text.toString().filter { it.isDigit() }.trimStart('0')
             val international=selectedCountry.dial+national
