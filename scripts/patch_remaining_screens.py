@@ -120,5 +120,32 @@ s=s.replace('''        base(bn("অ্যাকাউন্ট", "Account")); va
         note(if(u==null) bn("লগইন করা হয়নি", "Not signed in") else "__DOLLAR__{u.phoneNumber ?: ""}\\nIdentity: $identityStatus")''',1)
 
 s=s.replace("__DOLLAR__","$")
+account_anchor='''        note(if(u==null) bn("লগইন করা হয়নি", "Not signed in") else "${u.phoneNumber ?: ""}\\nIdentity: $identityStatus")'''
+account_new='''        note(if(u==null) bn("লগইন করা হয়নি", "Not signed in") else "${u.phoneNumber ?: ""}\\nIdentity: $identityStatus")
+        demoCard(bn("আপনার অ্যাকাউন্ট","Your account"),if(u==null) bn("লগইন করা হয়নি","Not signed in") else (u.phoneNumber ?: ""),navy) {}'''
+if account_anchor not in s: raise SystemExit("Account header anchor missing in patch script")
+s=s.replace(account_anchor,account_new,1)
+s=s.replace('''        button(bn("নতুন বিজ্ঞাপন", "New listing")) { showAdForm() }; button(bn("হোম", "Home")) { showHome() }
+    }
+
+    private fun showAccount()''','''        button(bn("নতুন বিজ্ঞাপন", "New listing")) { showAdForm() }
+        demoBottomNavigation()
+    }
+
+    private fun showAccount()''',1)
+s=s.replace('''        button(bn("হোম", "Home")) { showHome() }
+    }
+    private fun setLanguage''','''        demoBottomNavigation()
+    }
+    private fun setLanguage''',1)
+s=s.replace('''        button(bn("খুঁজুন", "Search")) { load() }; load()
+        button(bn("হোম", "Home")) { showHome() }
+    }
+
+    // BASHA_LAGBE_REMAINING_SCREENS_V1''','''        button(bn("খুঁজুন", "Search")) { load() }; load()
+        demoBottomNavigation()
+    }
+
+    // BASHA_LAGBE_REMAINING_SCREENS_V1''',1)
 p.write_text(s,encoding="utf-8")
 print("Patched search results, listing details, My Listings, Account and navigation:",p)
