@@ -139,12 +139,14 @@ home = r'''    private fun showHome() {
 '''
 s = s[:start] + home + s[end:]
 
-old_candidates = [
-    '        val phone=field("1 555 526 71",true)\\n',
-    '        val phone=field("01XXXXXXXXX",true)\\n',
-]
-old = next((candidate for candidate in old_candidates if candidate in s), None)
-new = '''        val phone=field("01XXXXXXXXX",true).apply {
+phone_line = next((line for line in s.splitlines() if line.strip() in {
+    'val phone=field("1 555 526 71",true)',
+    'val phone=field("01XXXXXXXXX",true)',
+}), None)
+if phone_line is None:
+    raise SystemExit("DEMO UI PATCH: phone field anchor not found")
+old = phone_line + "\n"
+new = """        val phone=field("01XXXXXXXXX",true).apply {
             setTextColor(Color.WHITE)
             setHintTextColor(Color.rgb(205, 218, 232))
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -152,10 +154,8 @@ new = '''        val phone=field("01XXXXXXXXX",true).apply {
                 setStroke(dp(1), Color.rgb(105, 137, 170))
             }
         }
-'''
-if old is None:
-    # The searchable-country patch owns the field; style it in-place without changing its validation.
-    pattern = r'(?m)^        val phone=field\\("01XXXXXXXXX",true\\)\\s*
+"""
+s = s.replace(old, new, 1)
 
 s = s.replace("    private fun showListings() {", "    private fun showListings(initialCity: String = \"\") {", 1)
 s = s.replace('label(bn("শহর দিয়ে খুঁজুন (ঐচ্ছিক)", "Filter by city (optional)")); val city=field("ঢাকা / Dhaka")', 'label(bn("শহর দিয়ে খুঁজুন (ঐচ্ছিক)", "Filter by city (optional)")); val city=field("ঢাকা / Dhaka").apply { setText(initialCity) }', 1)
