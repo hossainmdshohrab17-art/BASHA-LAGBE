@@ -139,8 +139,12 @@ home = r'''    private fun showHome() {
 '''
 s = s[:start] + home + s[end:]
 
-old = '        val phone=field("1 555 526 71",true)\n'
-new = '''        val phone=field("1 555 526 71",true).apply {
+old_candidates = [
+    '        val phone=field("1 555 526 71",true)\\n',
+    '        val phone=field("01XXXXXXXXX",true)\\n',
+]
+old = next((candidate for candidate in old_candidates if candidate in s), None)
+new = '''        val phone=field("01XXXXXXXXX",true).apply {
             setTextColor(Color.WHITE)
             setHintTextColor(Color.rgb(205, 218, 232))
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -149,9 +153,98 @@ new = '''        val phone=field("1 555 526 71",true).apply {
             }
         }
 '''
-if old not in s:
-    raise SystemExit("DEMO UI PATCH: phone field anchor not found")
-s = s.replace(old, new, 1)
+if old is None:
+    # The searchable-country patch owns the field; style it in-place without changing its validation.
+    pattern = r'(?m)^        val phone=field\\("01XXXXXXXXX",true\\)\\s*
+
+s = s.replace("    private fun showListings() {", "    private fun showListings(initialCity: String = \"\") {", 1)
+s = s.replace('label(bn("শহর দিয়ে খুঁজুন (ঐচ্ছিক)", "Filter by city (optional)")); val city=field("ঢাকা / Dhaka")', 'label(bn("শহর দিয়ে খুঁজুন (ঐচ্ছিক)", "Filter by city (optional)")); val city=field("ঢাকা / Dhaka").apply { setText(initialCity) }', 1)
+
+start = s.index("    private fun showOtp() {")
+end = s.index("    private fun signIn(credential: PhoneAuthCredential)", start)
+otp = r'''    private fun showOtp() {
+        base(bn("OTP যাচাই", "Verify OTP"))
+        note(bn("আপনার মোবাইলে পাঠানো ৬ সংখ্যার কোড লিখুন।", "Enter the 6-digit code sent to your phone."))
+        label(bn("৬ সংখ্যার OTP", "6-digit verification code"))
+        val otpRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val otpFields = ArrayList<EditText>()
+        repeat(6) { index ->
+            val box = EditText(this).apply {
+                textSize = 22f; gravity = Gravity.CENTER
+                setTextColor(navy); setHintTextColor(Color.LTGRAY)
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                isSingleLine = true
+                filters = arrayOf(android.text.InputFilter.LengthFilter(1))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.WHITE); cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), Color.rgb(125, 151, 183))
+                }
+                hint = "•"
+                setPadding(0, dp(8), 0, dp(8))
+            }
+            otpFields.add(box)
+            otpRow.addView(box, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+                if (index > 0) marginStart = dp(6)
+            })
+            box.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    if (s?.length == 1 && index < 5) otpFields[index + 1].requestFocus()
+                }
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            })
+            box.setOnKeyListener { _, keyCode, event ->
+                if (keyCode == android.view.KeyEvent.KEYCODE_DEL && event.action == android.view.KeyEvent.ACTION_DOWN && box.text.isNullOrEmpty() && index > 0) {
+                    otpFields[index - 1].requestFocus(); otpFields[index - 1].text?.clear(); true
+                } else false
+            }
+        }
+        body.addView(otpRow, LinearLayout.LayoutParams(-1, dp(60)).apply { bottomMargin = dp(12) })
+        val status = TextView(this).apply {
+            text = bn("SMS না এলে কিছুক্ষণ অপেক্ষা করে আবার পাঠান।", "If the SMS does not arrive, wait briefly and request another code.")
+            textSize = 13f; setTextColor(Color.rgb(62, 75, 94))
+            setPadding(dp(3), dp(6), dp(3), dp(10))
+        }
+        body.addView(status)
+        otpFields.first().requestFocus()
+        button(bn("যাচাই করে প্রবেশ করুন", "Verify and continue")) {
+            val entered = otpFields.joinToString("") { it.text.toString().trim() }
+            val id = verificationId
+            if (id.isNullOrBlank()) {
+                toast(bn("OTP অনুরোধের মেয়াদ শেষ। আবার OTP পাঠান।", "OTP request expired. Send a new code."))
+            } else if (!entered.matches(Regex("[0-9]{6}"))) {
+                toast(bn("৬টি ঘরেই OTP লিখুন।", "Enter all 6 OTP digits."))
+                otpFields.firstOrNull { it.text.isNullOrEmpty() }?.requestFocus()
+            } else {
+                status.text = bn("কোড যাচাই হচ্ছে…", "Verifying code…")
+                signIn(PhoneAuthProvider.getCredential(id, entered))
+            }
+        }
+        button(bn("আবার OTP পাঠান", "Resend OTP")) {
+            val phone = pendingPhone
+            if (phone.isNullOrBlank()) showLogin() else {
+                status.text = bn("নতুন OTP পাঠানো হচ্ছে…", "Requesting a new OTP…")
+                otpFields.forEach { it.text?.clear() }
+                requestOtp(phone, resendToken)
+            }
+        }
+        button(bn("ফোন নম্বর পরিবর্তন করুন", "Change phone number")) { showLogin() }
+    }
+
+'''
+s = s[:start] + otp + s[end:]
+
+p.write_text(s, encoding="utf-8")
+print("Applied BASHA LAGBE demo-style home, dark phone sign-in, six separate OTP boxes:", p)
+
+    s, count = re.subn(pattern, new.rstrip(), s, count=1)
+    if count != 1:
+        raise SystemExit("DEMO UI PATCH: searchable-country phone field anchor not found")
+else:
+    s = s.replace(old, new, 1)
 
 s = s.replace("    private fun showListings() {", "    private fun showListings(initialCity: String = \"\") {", 1)
 s = s.replace('label(bn("শহর দিয়ে খুঁজুন (ঐচ্ছিক)", "Filter by city (optional)")); val city=field("ঢাকা / Dhaka")', 'label(bn("শহর দিয়ে খুঁজুন (ঐচ্ছিক)", "Filter by city (optional)")); val city=field("ঢাকা / Dhaka").apply { setText(initialCity) }', 1)
