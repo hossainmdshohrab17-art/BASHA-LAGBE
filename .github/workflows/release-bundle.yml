@@ -14,6 +14,8 @@ on:
       - "scripts/audit_android_auth.py"
       - "scripts/patch_searchable_country.py"
       - "scripts/test_searchable_country.py"
+      - "scripts/patch_demo_ui.py"
+      - "scripts/test_demo_ui.py"
 
 permissions:
   contents: read
