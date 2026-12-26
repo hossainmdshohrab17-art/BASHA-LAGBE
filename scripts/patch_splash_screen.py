@@ -68,8 +68,9 @@ class SplashActivity : Activity() {
 '''
 count=0
 for manifest in manifests:
-    app_root=manifest.parent.parent
-    java=app_root/"java/com/bashalagbe/app"
+    # Android compiles Kotlin from src/main/java, not src/java.
+    module_root=manifest.parents[2]
+    java=module_root/"src/main/java/com/bashalagbe/app"
     java.mkdir(parents=True,exist_ok=True)
     activity=java/"SplashActivity.kt"
     if not activity.exists(): activity.write_text(activity_source,encoding="utf-8")
@@ -77,7 +78,7 @@ for manifest in manifests:
     if "BASHA_LAGBE_SPLASH_ACTIVITY_V1" not in s:
         launcher_token='android.intent.category.LAUNCHER'
         pos=s.find(launcher_token)
-        block='''<activity android:name=".SplashActivity" android:exported="true" android:theme="@style/AppTheme">
+        block='''<activity android:name=".SplashActivity" android:exported="true" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
