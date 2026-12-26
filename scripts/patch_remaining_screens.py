@@ -6,11 +6,10 @@ files=sorted(root.rglob("MainActivity.kt"))
 if len(files)!=1: raise SystemExit(f"Expected one MainActivity.kt, found {len(files)}")
 p=files[0]; s=p.read_text(encoding="utf-8")
 marker="BASHA_LAGBE_REMAINING_SCREENS_V1"
-if marker in s: print("Already patched"); raise SystemExit(0)
+if marker in s: print("Remaining screens already patched"); raise SystemExit(0)
 
-old='''val item=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(14,14,14,14); setBackgroundColor(Color.WHITE) }
-                    item.addView(TextView(this).apply { text="__DOLLAR__{x.optString("title")}\\n__DOLLAR__{x.optString("city")} • __DOLLAR__{x.optString("area")}\\n__DOLLAR__{formatMoney(x.optString("rentAmount"), x.optString("currency", "BDT"))} / __DOLLAR__{bn("মাস", "month")}\\n__DOLLAR__{x.optString("listingType")}"; textSize=16f; setTextColor(navy) })'''
-new='''val item=LinearLayout(this).apply {
+card='val item=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(14,14,14,14); setBackgroundColor(Color.WHITE) }'
+card_new='''val item=LinearLayout(this).apply {
                         orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(14),dp(16),dp(14))
                         background=android.graphics.drawable.GradientDrawable().apply {
                             setColor(Color.WHITE); cornerRadius=dp(16).toFloat()
@@ -18,22 +17,19 @@ new='''val item=LinearLayout(this).apply {
                         }
                         elevation=dp(2).toFloat(); isClickable=true; isFocusable=true
                         setOnClickListener { showListingDetails(x) }
-                    }
-                    item.addView(TextView(this).apply {
-                        text=x.optString("title"); textSize=17f; setTextColor(navy); setTypeface(null,Typeface.BOLD)
-                    })
-                    item.addView(TextView(this).apply {
-                        text=x.optString("city")+" • "+x.optString("area")+"\\n"+
-                            formatMoney(x.optString("rentAmount"),x.optString("currency","BDT"))+" / "+bn("মাস","month")+"\\n"+x.optString("listingType")
-                        textSize=14f; setTextColor(Color.rgb(78,94,113)); setPadding(0,dp(6),0,dp(8))
-                    })
-                    item.addView(Button(this).apply {
+                    }'''
+if card not in s: raise SystemExit("Search result card line missing")
+s=s.replace(card,card_new,1)
+
+contact='''item.addView(Button(this).apply { text=bn("যোগাযোগের নম্বর দেখুন", "View contact number");'''
+details_button='''item.addView(Button(this).apply {
                         text=bn("বিস্তারিত দেখুন","View details"); isAllCaps=false
                         setTextColor(Color.WHITE); backgroundTintList=android.content.res.ColorStateList.valueOf(navy)
                         setOnClickListener { showListingDetails(x) }
-                    })'''
-if old not in s: raise SystemExit("Search result card anchor missing")
-s=s.replace(old,new,1)
+                    })
+                    item.addView(Button(this).apply { text=bn("যোগাযোগের নম্বর দেখুন", "View contact number");'''
+if contact not in s: raise SystemExit("Search contact button line missing")
+s=s.replace(contact,details_button,1)
 
 anchor="    private fun showReportDialog(listingId: String) {"
 details=r'''    // BASHA_LAGBE_REMAINING_SCREENS_V1
@@ -67,28 +63,19 @@ details=r'''    // BASHA_LAGBE_REMAINING_SCREENS_V1
     }
 
 '''
-if anchor not in s: raise SystemExit("Details insertion anchor missing")
+if anchor not in s: raise SystemExit("Detail insertion anchor missing")
 s=s.replace(anchor,details+anchor,1)
 
-old2='''for(i in 0 until a.length()) { val x=a.getJSONObject(i); val id=x.optString("id"); val item=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(12,10,12,10); setBackgroundColor(Color.WHITE) }
-                item.addView(TextView(this).apply { text="__DOLLAR__{x.optString("title")} • __DOLLAR__{x.optString("city")} • __DOLLAR__{formatMoney(x.optString("rentAmount"), x.optString("currency", "BDT"))} • __DOLLAR__{x.optString("status")}"; textSize=15f; setTextColor(navy) })'''
-new2='''for(i in 0 until a.length()) { val x=a.getJSONObject(i); val id=x.optString("id"); val item=LinearLayout(this).apply {
+mycard='''val item=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(12,10,12,10); setBackgroundColor(Color.WHITE) }'''
+mycardnew='''val item=LinearLayout(this).apply {
                 orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(14),dp(16),dp(14))
                 background=android.graphics.drawable.GradientDrawable().apply {
                     setColor(Color.WHITE); cornerRadius=dp(16).toFloat()
                     setStroke(dp(1),Color.rgb(222,230,239))
                 }; elevation=dp(2).toFloat()
-            }
-                item.addView(TextView(this).apply { text=x.optString("title"); textSize=16f; setTextColor(navy); setTypeface(null,Typeface.BOLD) })
-                item.addView(TextView(this).apply { text=x.optString("city")+" • "+formatMoney(x.optString("rentAmount"),x.optString("currency","BDT"))+" • "+x.optString("status"); textSize=13f; setTextColor(Color.rgb(78,94,113)); setPadding(0,dp(5),0,dp(8)) })'''
-if old2 not in s: raise SystemExit("My listings card anchor missing")
-s=s.replace(old2,new2,1)
-
-s=s.replace('''note(if(u==null) bn("লগইন করা হয়নি", "Not signed in") else "__DOLLAR__{u.phoneNumber ?: ""}\\nIdentity: $identityStatus")
-        button(bn("বাংলা", "বাংলা")) { setLanguage("bn") }; button("English") { setLanguage("en") }''',
-'''demoCard(bn("আপনার অ্যাকাউন্ট","Your account"),if(u==null) bn("লগইন করা হয়নি","Not signed in") else (u.phoneNumber ?: ""),navy) {}
-        label(bn("ভাষা","Language"))
-        button(bn("বাংলা", "বাংলা")) { setLanguage("bn") }; button("English") { setLanguage("en") }''',1)
+            }'''
+if mycard not in s: raise SystemExit("My listings card line missing")
+s=s.replace(mycard,mycardnew,1)
 
 s=s.replace('''        button(bn("নতুন বিজ্ঞাপন", "New listing")) { showAdForm() }; button(bn("হোম", "Home")) { showHome() }
     }
@@ -125,6 +112,12 @@ s=s.replace('''        button(bn("পরিচয় যাচাইয়ের অ�
     }
 
     private fun promptSuperAdminPassword()''',1)
+
+s=s.replace('''        base(bn("অ্যাকাউন্ট", "Account")); val u=auth.currentUser
+        note(if(u==null) bn("লগইন করা হয়নি", "Not signed in") else "__DOLLAR__{u.phoneNumber ?: ""}\\nIdentity: $identityStatus")''',
+'''        base(bn("অ্যাকাউন্ট", "Account")); val u=auth.currentUser
+        demoCard(bn("আপনার অ্যাকাউন্ট","Your account"),if(u==null) bn("লগইন করা হয়নি","Not signed in") else (u.phoneNumber ?: ""),navy) {}
+        note(if(u==null) bn("লগইন করা হয়নি", "Not signed in") else "__DOLLAR__{u.phoneNumber ?: ""}\\nIdentity: $identityStatus")''',1)
 
 s=s.replace("__DOLLAR__","$")
 p.write_text(s,encoding="utf-8")
