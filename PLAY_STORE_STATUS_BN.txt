@@ -1,24 +1,43 @@
-বাসা লাগবে — Play Store প্রস্তুতির অবস্থা (২১ ডিসেম্বর ২০২৬)
+BASHA LAGBE — Play Store প্রস্তুতির অবস্থা (২৮ ডিসেম্বর ২০২৬)
 
 Project: BASHA LAGBE
 Android package: com.bashalagbe.app
-Firebase: basha-lagbe-6c3ab
+Firebase project: basha-lagbe-6c3ab
+Version name: 1.6.14
+Version code: 38
 Minimum SDK: 24
+Target SDK: 36 (AAB manifest থেকে সরাসরি যাচাই)
+Compile SDK: 36 (AAB manifest থেকে সরাসরি যাচাই)
 
-সর্বশেষ যাচাইকৃত অবস্থা:
-- Backend automated tests: 71/71 PASS।
-- Android Debug APK build: PASS।
-- APK verification এবং GitHub Actions artifact upload: PASS।
-- Artifact: BASHA-LAGBE-Android-APK; এটি Debug APK, signed release নয়।
-- পুরোনো Firebase ID basha-4a10b active config/source search-এ পাওয়া যায়নি।
+সর্বশেষ যাচাইকৃত Release:
+- GitHub Actions run: 52013057961
+- Commit: 256d8e8e71bc9c87f1f50149100711e8323ea13c
+- Release AAB build: BUILD SUCCESSFUL
+- Release APK ও AAB signing certificate: একই; CI verification PASS
+- AAB artifact: BASHA-LAGBE-Release-AAB-CHECK
+- Artifact ID: 17937024671
+- AAB size: 10,326,031 bytes
+- AAB SHA-256: 2afa8ccb9b054570a350114ad7baad4b4ddb42a84647acb4aad4d19b06d61bd1
+- AAB signer SHA-256: CB:56:EC:95:CF:20:5B:C7:84:74:89:0B:20:26:D2:5E:59:50:9F:6A:23:50:DE:87:CB:AF:74:43:66:75:02:5B
+- Package, version, min/target SDK, manifest permissions এবং AAB signature local artifact inspection-এ যাচাই করা হয়েছে।
+- USE_BIOMETRIC, USE_FINGERPRINT, READ_SMS, SEND_SMS, RECEIVE_SMS permission manifest-এ নেই।
+- Release guard-এ production API health/database connected, AdMob non-placeholder IDs এবং signing keystore যাচাই সফল হয়েছে।
+- Backend automated tests ও Android Build workflow-ও সফল; এগুলো বাস্তব ফোনের OTP QA-এর বিকল্প নয়।
 
-এখনো অসম্পন্ন:
-- Real Android device install/run ও end-to-end QA।
-- Production HTTPS API, Render backend ও PostgreSQL live deployment।
-- Firebase Phone Auth/Admin live configuration।
-- Real AdMob App ID/ad unit IDs, consent, approval ও live ad test।
-- Release keystore এবং signed Android App Bundle (AAB)।
-- Privacy policy URL, support contact, Data safety ও account deletion details-এর final review।
-- Play Console registration/payment, review ও publication।
+Play Store-এ জমা দেওয়ার আগে এখনো প্রয়োজন:
+1. Firebase Phone OTP billing error সমাধান এবং বাস্তব ফোনে SMS OTP end-to-end পরীক্ষা।
+2. বর্তমান Release APK ইনস্টল করে login, listing browse/post/close/delete, contact privacy, account deletion, ads ও consent flow বাস্তব ডিভাইসে QA।
+3. App-specific privacy policy তৈরি, HTTPS-এ প্রকাশ এবং অ্যাপের ভেতরে ও Store listing-এ লিংক যোগ করা।
+4. কার্যকর support email/contact ঠিক করা।
+5. বাস্তব অ্যাপ থেকে 2–8টি phone screenshot, 512x512 app icon ও 1024x500 feature graphic প্রস্তুত/যাচাই।
+6. Play Console-এ Data safety, Ads declaration, Target audience, Content rating, App access এবং account/data deletion declaration সঠিকভাবে পূরণ।
+7. AdMob approval ও live ad serving/consent পরীক্ষা নিশ্চিত করা।
+8. Play Console-এর internal/closed testing ও review requirements সম্পন্ন করা।
 
-Status: NOT READY for Play Store publication. Debug APK build সফল হওয়া Play Store-ready হওয়ার প্রমাণ নয়।
+গুরুত্বপূর্ণ:
+- Android 16 / API 36 target requirement AAB-তে পূরণ হয়েছে; Google Play policy অনুযায়ী 31 August 2026 থেকে নতুন app ও update-এর জন্য API 36 বা বেশি প্রয়োজন।
+- Signed AAB তৈরি হওয়া মানে Play Store approval বা public release নয়।
+- Developer account registration এবং প্রকাশের কাজ Google-এর নিয়ম মেনে যোগ্য account owner-কে করতে হবে; account age/identity verification bypass করা যাবে না।
+- কোনো Play Console payment, paid hosting বা নতুন billing action এই audit-এ করা হয়নি।
+
+Status: SIGNED AAB READY; PLAY STORE SUBMISSION NOT YET READY.
