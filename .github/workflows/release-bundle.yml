@@ -3,14 +3,17 @@ name: BASHA LAGBE Android Release Bundle Check
 on:
   workflow_dispatch:
   push:
-    branches: [main, "fix/**", "feature/**"]
+    branches: [main, "fix/**", "feature/**", "render-free-tier"]
     paths:
       - ".github/workflows/release-bundle.yml"
       - ".github/workflows/main.yml"
       - "app(2).zip"
       - "google-services.json"
+      - "scripts/patch_super_admin.py"
       - "scripts/patch_welcome_screen.py"
+      - "scripts/patch_otp_entry.py"
       - "scripts/test_welcome_screen.py"
+      - "scripts/test_otp_entry.py"
       - "scripts/audit_android_auth.py"
       - "scripts/patch_searchable_country.py"
       - "scripts/test_searchable_country.py"
