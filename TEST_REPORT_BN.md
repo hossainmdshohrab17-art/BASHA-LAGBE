@@ -1,41 +1,39 @@
 # BASHA LAGBE — CI ও সোর্স যাচাই প্রতিবেদন
 
-**তারিখ:** ২১ ডিসেম্বর ২০২৬  
-**Repository:** `hossainmdshohrab17-art/BASHA-LAGBE`
+**সর্বশেষ যাচাই:** ২৮ ডিসেম্বর ২০২৬  
+**Repository:** `hossainmdshohrab17-art/BASHA-LAGBE`  
+**Commit:** `862f73e15ff2df366cfe61786b7c82754c198c48`  
+**GitHub Actions run:** `52253106419`
 
-## সর্বশেষ Source Policy
-- Run `50864471528`: PASS।
-- Archive commit `38761c9`: server, Android, web source archives ও Super Admin status docs sync।
-- Legacy Firebase ID `basha-4a10b` archive audit-এ নেই।
-- ZIP integrity checks PASS।
+## যাচাইকৃত ফল
+- Source ZIP integrity checks: PASS.
+- Backend automated tests: **76/76 PASS**, 0 failed.
+- Firebase project ID, project number ও Android package consistency: PASS.
+- Welcome screen regression test: PASS.
+- Six-digit OTP-entry regression test: PASS.
+- Searchable country selector regression test: PASS.
+- Demo UI regression test: PASS.
+- Web JavaScript syntax check: PASS.
+- Firebase Admin v14 initialization smoke test: PASS.
+- Isolated dependency-upgrade audit: 0 reported vulnerabilities.
+- Production dependency audit: 0 reported vulnerabilities in the audited production dependency set.
+- Android debug Gradle build: PASS.
+- APK verification and GitHub Actions artifact upload: PASS.
+- Artifact: `BASHA-LAGBE-Android-APK`, ID `18032816311`, about 12.1 MB.
 
-## সর্বশেষ Android CI
-- Run `50864471538`: PASS।
-- Backend tests: **73/73 PASS**, 0 failed।
-- Web JavaScript syntax check: PASS।
-- Android `:app:assembleDebug`: BUILD SUCCESSFUL।
-- APK verify ও upload: PASS।
-- Artifact ID `17466140388`; APK size 13,230,796 bytes।
-- SHA-256: `6b61e068a02362bd736262596422c102d810e5e4509d498d1c19bdea7d800620`।
+## Release ও production সীমাবদ্ধতা
+- উপরের run একটি **debug APK** তৈরি করেছে; এটি signed Play Store release AAB নয়।
+- Release build-এর জন্য production HTTPS API URL এবং validated signing configuration বাধ্যতামূলক।
+- Firebase Phone Auth/SMS OTP বাস্তব ফোনে সফল হয়েছে—এমন প্রমাণ নেই। পূর্বে রিপোর্ট করা billing-related Firebase error এখনো সমাধান/পুনঃপরীক্ষা হয়নি।
+- Render service branch `render-free-tier` এবং GitHub main branch-এর মধ্যে divergence আছে। Live service নিরাপদ রাখতে archive ও backend compatibility যাচাই ছাড়া branch switch বা deploy করা হয়নি।
+- Render API/PostgreSQL production end-to-end test, backup/restore test এবং production security review বাকি।
+- Real AdMob ad serving, consent flow, AdMob review ও revenue activation যাচাই হয়নি।
+- Real-device end-to-end QA এবং Play Console review/publication বাকি।
 
-## Super Admin পরীক্ষায় অন্তর্ভুক্ত
-- Server-side Firebase owner UID ও verified E.164 phone match।
-- bcrypt password verification; client body থেকে phone/role বিশ্বাস করা হয় না।
-- ১৫ মিনিটের JWT session; প্রতি ১৫ মিনিটে সর্বোচ্চ ৫ login attempt।
-- Protected overview/notifications routes, successful login audit log।
-- Android password prompt, session header, explicit sign-out; biometric gate নেই।
+## Super Admin ও privacy checks
+- Server-side Firebase owner UID/phone matching এবং protected admin routes automated tests-এ অন্তর্ভুক্ত।
+- Android biometric permissions নেই; Super Admin sign-in policy phone + password based.
+- Public listing feed-এ contact details সীমিত রাখার sanitizer tests PASS.
+- Identity document collection/storage/review/retention/deletion production workflow সম্পূর্ণ নয়; secure implementation ছাড়া sensitive documents সংগ্রহ করা যাবে না।
 
-## Web পরীক্ষায় অন্তর্ভুক্ত
-- Contact number authenticated route থেকে দেখানো হয়; public feed-এ phone থাকে না।
-- নিজের active/suspended listing সরানো যায়।
-- Account deletion action API-তে authenticated DELETE request পাঠায়।
-
-## যা এখনো প্রমাণিত নয়
-- Firebase Phone OTP/Admin credentials এবং production login।
-- Render API/PostgreSQL live deployment ও HTTPS।
-- Secure identity-document storage/review/retention/deletion।
-- Real AdMob ad serving বা revenue।
-- Signed release AAB, Play Store approval/publication।
-- Real Android/iPhone end-to-end QA।
-
-**সিদ্ধান্ত:** Source policy, 73/73 automated tests, web syntax check ও Debug APK CI PASS। Production-ready বা Play Store-ready বলা যাবে না। User browse/post/remove সম্পূর্ণ ফ্রি।
+**সিদ্ধান্ত:** CI এবং debug build checks সফল; কিন্তু live OTP, Render production alignment, signed release AAB, real-device QA ও Play Console release এখনো অসম্পূর্ণ। তাই production-ready বা Play Store-ready ঘোষণা করা যাবে না।
